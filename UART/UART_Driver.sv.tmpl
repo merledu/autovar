@@ -1,0 +1,51 @@
+UART Driver
+class uart_driver extends uvm_driver #({{trans_name}});
+  `uvm_component_utils(uart_driver)
+
+  // UART timing parameters (can be overridden or configured)
+  parameter int {{clk_freq}}   = 50000000; // Clock frequency (Hz)
+  parameter int {{baud_rate}}  = 115200;   // Desired baud rate
+  localparam int {{clk_div}} = ({{clk_freq}} / {{baud_rate}});
+
+  // Virtual interface to DUT (set via config DB)
+  virtual {{uart_if_name}} {{vif}};
+  {{trans_name}} req;
+
+  function new(string name = "uart_driver", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    // Get virtual interface from config DB (set in top or test)
+    if (!uvm_config_db#(virtual {{uart_if_name}})::get(this, "", "uart_if", {{vif}}))
+      `uvm_error("UART_DRIVER", "Virtual interface must be set via config_db")
+  endfunction
+
+  virtual task run_phase(uvm_phase phase);
+    super.run_phase(phase);
+    forever begin
+      seq_item_port.get_next_item(req);
+      `uvm_info("UART_DRIVER", $sformatf("Driving TX data = 0x%0h", req.{{tx_data_field}}), UVM_MEDIUM);
+
+      // Drive UART start signal and data
+      {{vif}}.{{tx_start}}  <= 1;
+      {{vif}}.{{tx_data_bus}} <= req.{{tx_data_field}};
+      @(posedge {{vif}}.{{clk_signal}});
+      {{vif}}.{{tx_start}} <= 0;
+
+      // Wait for transmission to complete (wait for DUT 'done' signal)
+      wait ({{vif}}.{{parity_tx}} === 1); // Example: use parity or DONE flag
+      `uvm_info("UART_DRIVER", "TX complete", UVM_LOW);
+
+      // Optional: inject parity if needed
+      if (req.{{parity_enable}}) begin
+        // Example parity handling (actual DUT logic may differ)
+        {{vif}}.{{parity_tx}} <= req.{{parity_bit}};
+      end
+
+      seq_item_port.item_done();
+    end
+  endtask
+endclass : uart_driver
+

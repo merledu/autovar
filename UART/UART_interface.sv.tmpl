@@ -1,0 +1,24 @@
+UART Interface
+
+interface {{uart_if_name}};
+  // Clock and reset for the UART interface
+  logic {{clk_signal}};
+  logic {{rst_signal}};
+
+  // Receive-side signals
+  logic {{rx_line}};                          // Serial RX line input
+  logic [{{data_width}}-1:0] {{rx_data_bus}}; // Received data bits
+  logic {{rx_valid}};                         // Data valid flag (optional)
+  logic {{parity_rx}};                        // Received parity bit (optional)
+
+  // Transmit-side signals
+  logic [{{data_width}}-1:0] {{tx_data_bus}}; // Data bits to transmit
+  logic {{tx_start}};                         // Signal to start transmission
+  logic {{tx_line}};                          // Serial TX line output
+  logic {{parity_tx}};                        // Transmit parity bit (optional)
+
+  // Optional FIFO status (if DUT has internal FIFOs)
+  logic {{fifo_full}};                        // TX FIFO full flag (optional)
+  logic {{fifo_empty}};                       // RX FIFO empty flag (optional)
+endinterface : {{uart_if_name}}
+

@@ -1,0 +1,44 @@
+Top-Level/Testbench 
+
+module tb_uart_to;
+  bit clk, rst;
+  uart_intf intf();
+
+  // Instantiate DUT and connect to interface signals
+  uart_dut u_dut (
+    .clk(intf.clk),
+    .rst(intf.rst),
+    .rx(intf.rx),
+    .tx_data_in(intf.tx_data_in),
+    .start(intf.start),
+    .rx_data_out(intf.rx_data_out),
+    .tx(intf.tx),
+    .done_tx(intf.done_tx)
+    // ... connect additional signals as needed
+  );
+
+  // Clock generation
+  initial begin
+    intf.clk = 0;
+    forever #5 intf.clk = ~intf.clk;
+  end
+
+  // Reset
+  initial begin
+    intf.rst = 1;
+    #100;
+    intf.rst = 0;
+  end
+
+  // UVM configuration
+  initial begin
+    // Provide virtual interface handle to UVM
+    uvm_config_db#(virtual uart_intf)::set(null, "*", "uart_if", intf);
+    // Provide number of transactions to sequence
+    uvm_config_db#(int)::set(null, "*", "no_of_transactions", 20);
+    // Finish when done
+    uvm_top.finish_on_completion = 1;
+    run_test("uart_test");
+  end
+endmodule
+

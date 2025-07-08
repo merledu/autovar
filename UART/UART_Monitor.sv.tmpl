@@ -1,0 +1,36 @@
+UART Monitor
+
+class uart_monitor extends uvm_monitor;
+  `uvm_component_utils(uart_monitor)
+
+  virtual {{uart_if_name}} {{vif}};
+  uvm_analysis_port #({{trans_name}}) ap;
+  {{trans_name}} trans;
+
+  function new(string name = "uart_monitor", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    ap = new("ap", this);
+    if (!uvm_config_db#(virtual {{uart_if_name}})::get(this, "", "uart_if", {{vif}}))
+      `uvm_error("UART_MON", "Virtual interface must be set via config_db")
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    super.run_phase(phase);
+    forever begin
+      @(posedge {{vif}}.{{clk_signal}});
+      trans = {{trans_name}}::type_id::create("trans");
+      // Capture UART signals into transaction fields
+      trans.{{rx_data_field}} = {{vif}}.{{rx_data_bus}};
+      trans.{{parity_bit}}    = {{vif}}.{{parity_rx}};
+      trans.{{stop_bits}}     = {{vif}}.{{stop_bits}}; // if DUT has a stop flag
+      `uvm_info("UART_MON", $sformatf("Sampled RX data = 0x%0h", trans.{{rx_data_field}}), UVM_MEDIUM);
+      ap.write(trans);
+    end
+  endtask
+endclass : uart_monitor
+
+

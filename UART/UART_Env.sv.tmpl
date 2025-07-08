@@ -1,0 +1,24 @@
+UART Environment
+class uart_env extends uvm_env;
+  `uvm_component_utils(uart_env)
+
+  uart_agent       agent;
+  uvm_scoreboard#({{trans_name}}) sb; // optional scoreboard
+
+  function new(string name = "uart_env", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    agent = uart_agent::type_id::create("agent", this);
+    sb    = uvm_scoreboard#({{trans_name}})::type_id::create("sb", this);
+  endfunction
+
+  function void connect_phase(uvm_phase phase);
+    super.connect_phase(phase);
+    // Example: connect agent’s analysis to scoreboard (if needed)
+    // mon.ap.connect(sb.analysis_export);
+  endfunction
+endclass : uart_env
+
