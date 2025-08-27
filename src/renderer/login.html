@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UVMverifier - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+    :root {
+        --primary-color: #7B68EE;  /* purple */
+        --secondary-color: #6C757D;
+        --accent-color: #5CB85C;
+        --background-dark: #1A1A2F;
+        --background-light: #2C2C3F;
+        --text-light: #E8E8FF;
+        --glass-bg: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --error-color: #FF6B6B;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Roboto', sans-serif;
+        background: linear-gradient(135deg, var(--background-dark) 0%, var(--background-light) 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: var(--text-light);
+    }
+
+    .login-container {
+        background: var(--glass-bg);
+        backdrop-filter: blur(10px) saturate(180%);
+        -webkit-backdrop-filter: blur(10px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        padding: 2rem;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        width: 350px;
+        text-align: center;
+        transition: transform 0.3s ease;
+    }
+
+    .login-container:hover {
+        transform: translateY(-5px);
+    }
+
+    .nav-links {
+        display: flex;
+        justify-content: center;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+        color: var(--text-light);
+        font-size: 0.9rem;
+    }
+
+    .nav-links a {
+        color: inherit;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        padding: 0.5rem;
+        border-radius: 4px;
+    }
+
+    .nav-links a:hover {
+        color: var(--primary-color);
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    h1 {
+        color: var(--primary-color);
+        margin-bottom: 1.5rem;
+        font-size: 1.8rem;
+        text-shadow: 0 2px 4px rgba(123, 104, 238, 0.3);
+    }
+
+    .input-group {
+        margin-bottom: 1.2rem;
+        text-align: left;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: var(--text-light);
+        font-weight: 500;
+    }
+
+    input {
+        width: 90%;
+        padding: 0.8rem;
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--text-light);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    input::placeholder {
+        color: rgba(232, 232, 255, 0.6);
+    }
+
+    input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 12px rgba(123, 104, 238, 0.2);
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    .forgot-password {
+        text-align: right;
+        margin-top: 0.5rem;
+    }
+
+    .forgot-password a {
+        color: var(--text-light);
+        font-size: 0.8rem;
+        text-decoration: none;
+        transition: color 0.3s ease;
+    }
+
+    .forgot-password a:hover {
+        color: var(--primary-color);
+    }
+
+    .login-btn {
+        width: 100%;
+        padding: 0.8rem;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        margin: 1.5rem 0;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .login-btn:hover {
+        background: #6A5ACD;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(123, 104, 238, 0.4);
+    }
+
+    .login-btn::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: linear-gradient(45deg, 
+            transparent 25%, 
+            rgba(255, 255, 255, 0.1) 50%, 
+            transparent 75%);
+        animation: shine 3s infinite;
+    }
+
+    @keyframes shine {
+        100% { transform: translateX(100%); }
+    }
+
+    .divider {
+        display: flex;
+        align-items: center;
+        margin: 1.5rem 0;
+        color: var(--text-light);
+        font-size: 0.8rem;
+    }
+
+    .divider::before, .divider::after {
+        content: "";
+        flex: 1;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .social-login {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+    }
+
+    .social-btn {
+        padding: 0.5rem 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-light);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .social-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .signup-link {
+        color: var(--text-light);
+        font-size: 0.9rem;
+        margin-top: 1rem;
+    }
+
+    .signup-link a {
+        color: var(--primary-color);
+        text-decoration: none;
+        font-weight: 500;
+        position: relative;
+    }
+
+    .signup-link a::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 0;
+        height: 2px;
+        background: var(--primary-color);
+        transition: width 0.3s ease;
+    }
+
+    .signup-link a:hover::after {
+        width: 100%;
+    }
+    
+    /* Added error message styling */
+    .error-message {
+        color: var(--error-color);
+        margin: 10px 0;
+        text-align: center;
+        font-size: 0.9rem;
+        min-height: 20px;
+    }
+</style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="nav-links">
+            <a href="#">Service</a>
+            <a href="#">Contact</a>
+            <a href="#">About</a>
+        </div>
+        
+        <h1>UVMverifier</h1>
+        
+        <!-- Added error message container -->
+        <div id="login-error" class="error-message"></div>
+        
+        <div class="input-group">
+            <label for="email">Email</label>
+            <input id="email" placeholder="user@example.com">
+        </div>
+        
+        <div class="input-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Enter your password">
+            <div class="forgot-password">
+                <a href="#">Forgot Password?</a>
+            </div>
+        </div>
+        
+        <button class="login-btn">Sign in</button>
+        
+        <div class="divider">or continue with</div>
+        
+        <div class="social-login">
+            <button class="social-btn">Google</button>
+            <button class="social-btn">GitHub</button>
+        </div>
+
+        <div class="signup-link">
+            Don't have an account? <a href="signup.html">Sign up</a>
+        </div>
+    </div>
+
+    <script>
+         async function performLogin() {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        // Validate inputs
+        if (!email || !password) {
+            showError('Please fill in both email and password');
+            return;
+        }
+        
+        // Basic email validation
+        //if (!validateEmail(email)) {
+        //    showError('Please enter a valid email address');
+        //    return;
+        //}
+        
+        // Add loading state
+        const loginBtn = document.querySelector('.login-btn');
+        loginBtn.disabled = true;
+        loginBtn.textContent = 'Logging in...';
+
+        try {
+            // Send login request to main process
+            const response = await window.electronAPI.login({ 
+                username: email, 
+                password 
+            });
+            
+            if (response.success) {
+                console.log('Login successful for:', email);
+                // Use Electron navigation instead of window.location
+                window.location.href = 'index.html#dashboard';
+            } else {
+                console.error('Login failed:', response.message);
+                showError(response.message || 'Invalid credentials');
+            }
+        } catch (error) {
+            console.error('Authentication error:', error);
+            showError('Connection to server failed');
+        } finally {
+            // Reset button state
+            loginBtn.disabled = false;
+            loginBtn.textContent = 'Sign in';
+        }
+    }
+
+    // Email validation function
+    function validateEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    }
+
+    // Error display function
+    function showError(message) {
+        const errorElement = document.getElementById('login-error');
+        if (errorElement) {
+            errorElement.textContent = message;
+            
+            // Auto-clear error after 5 seconds
+            setTimeout(() => {
+                errorElement.textContent = '';
+            }, 5000);
+        }
+    }
+
+    // Add event listeners
+    document.querySelector('.login-btn').addEventListener('click', performLogin);
+    
+    // Add Enter key functionality to both fields
+    document.getElementById('email').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            performLogin();
+        }
+    });
+    
+    document.getElementById('password').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            performLogin();
+        }
+    });
+    </script>
+</body> 
+</html>

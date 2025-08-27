@@ -1,0 +1,80 @@
+<header class="content-header">
+  <h2>Verification Report</h2>
+  <div class="header-actions">
+    <button class="btn primary">
+      <i class="fas fa-file-export"></i> Export Report
+    </button>
+  </div>
+</header>
+
+<div class="content-wrapper">
+  <div class="report-summary">
+    <div class="summary-card">
+      <h3>Coverage Summary</h3>
+      <div class="coverage-metrics">
+        <div class="metric">
+          <div class="gauge" style="--percentage: 85"><span>85%</span></div>
+          <label>Code</label>
+        </div>
+        <div class="metric">
+          <div class="gauge" style="--percentage: 72"><span>72%</span></div>
+          <label>Functional</label>
+        </div>
+        <div class="metric">
+          <div class="gauge" style="--percentage: 91"><span>91%</span></div>
+          <label>Assertion</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <h3>Test Status</h3>
+      <div class="test-status">
+        <div class="status-chart">
+          <canvas id="testChart" width="300" height="300"></canvas>
+        </div>
+        <div class="status-legend">
+          <div><span class="passed"></span> Passed: 142</div>
+          <div><span class="failed"></span> Failed: 8</div>
+          <div><span class="running"></span> Running: 3</div>
+          <div><span class="not-run"></span> Not Run: 12</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detailed-report">
+    <h3>Detailed Test Results</h3>
+    <div class="report-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Test Name</th>
+            <th>Status</th>
+            <th>Duration</th>
+            <th>Coverage</th>
+            <th>Errors</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>reset_test</td>
+            <td><span class="status-badge passed">Passed</span></td>
+            <td>12.4s</td>
+            <td>92%</td>
+            <td>0</td>
+            <td>
+              <button class="icon-btn"><i class="fas fa-info-circle"></i></button>
+              <button class="icon-btn"><i class="fas fa-chart-bar"></i></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="report.js"></script>
+

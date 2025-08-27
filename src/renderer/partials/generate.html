@@ -1,0 +1,51 @@
+<header class="content-header">
+    <h2>Generate Testbench</h2>
+  </header>
+
+  <div class="content-wrapper">
+    <div class="generate-container">
+      <div class="generate-card">
+        <div class="generation-area">
+          <h3><i class="fas fa-file-invoice"></i> Testbench Components</h3>
+          <i class="fas fa-spinner loading-spinner active"></i>
+          <ul class="component-list">
+            <li class="component-item"><i class="fas fa-cube"></i> Environment</li>
+            <li class="component-item"><i class="fas fa-cube"></i> Agent</li>
+            <li class="component-item"><i class="fas fa-cube"></i> Sequencer</li>
+            <li class="component-item"><i class="fas fa-cube"></i> Driver</li>
+            <li class="component-item"><i class="fas fa-cube"></i> Monitor</li>
+            <li class="component-item"><i class="fas fa-cube"></i> Scoreboard</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="configuration-preview">
+        <div class="config-header">
+          <h4>Generated Files Preview</h4>
+          <button class="btn secondary" id="copyBtn"><i class="fas fa-copy"></i> Copy</button>
+        </div>
+        <div class="code-display loading" id="codeDisplay">
+          <pre><code class="language-systemverilog">// Auto-generated UVM Testbench
+class my_agent extends uvm_agent;
+    `uvm_component_utils(my_agent)
+
+    my_driver    driver;
+    my_monitor   monitor;
+    uvm_sequencer#(my_transaction) sequencer;
+
+    function new(string name, uvm_component parent);
+        super.new(name, parent);
+    endfunction
+
+    // Rest of the agent code...
+endclass</code></pre>
+        </div>
+        <div class="generate-actions">
+          <button class="btn primary" id="downloadBtn" disabled><i class="fas fa-download"></i> Download All</button>
+          <button class="btn primary" id="nextBtn" disabled><i class="fas fa-arrow-right"></i> Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="generate.js"></script>

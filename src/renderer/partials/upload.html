@@ -1,0 +1,66 @@
+<header class="content-header">
+    <h2>Upload Files</h2>
+  </header>
+
+  <div class="content-wrapper">
+    <section class="upload-section">
+      <div class="upload-container">
+        <!-- RTL Upload Card -->
+        <div class="upload-card">
+          <h3>RTL File</h3>
+          <div class="upload-area" id="rtlDropArea">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <h4>Drag & Drop RTL File Here</h4>
+            <p>or</p>
+            <button class="btn primary" id="rtlBrowseFilesBtn">Browse File</button>
+            <input type="file" id="rtlFileInput" accept=".sv,.svh,.v,.vh" style="display: none;">
+          </div>
+          <div class="file-requirements">
+            <h4>Supported File Types:</h4>
+            <ul>
+              <li><i class="fas fa-file-code"></i> SystemVerilog (.sv, .svh) or Verilog (.v, .vh)</li>
+            </ul>
+          </div>
+          <div class="uploaded-files">
+            <h4>Selected RTL File</h4>
+            <div class="file-list" id="rtlFileList">
+              <div class="empty-state">No file selected</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Specification Upload Card -->
+        <div class="upload-card">
+          <h3>Specification File</h3>
+          <div class="upload-area" id="specDropArea">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <h4>Drag & Drop Specification File Here</h4>
+            <p>or</p>
+            <button class="btn primary" id="specBrowseFilesBtn">Browse File</button>
+            <input type="file" id="specFileInput" accept=".pdf" style="display: none;">
+          </div>
+          <div class="file-requirements">
+            <h4>Supported File Types:</h4>
+            <ul>
+              <li><i class="fas fa-file-pdf"></i> Specification Documents (.pdf)</li>
+            </ul>
+          </div>
+          <div class="uploaded-files">
+            <h4>Selected Specification File</h4>
+            <div class="file-list" id="specFileList">
+              <div class="empty-state">No file selected</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Process Button -->
+      <div class="upload-actions">
+        <button class="btn primary large" id="processFilesBtn" disabled>
+          <i class="fas fa-cogs"></i> Process File
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="src\renderer\partials\upload.js"></script>

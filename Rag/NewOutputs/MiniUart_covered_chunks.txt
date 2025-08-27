@@ -1,0 +1,278 @@
+📑 COVERED CHUNKS (Page & Line Numbers)
+=====================================
+
+Chunk #13 | Page 10 | Lines 14-21
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+output bus WB_DAT_O. As soon ...
+
+Chunk #18 | Page 12 | Lines 1-24
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD...
+
+Chunk #5 | Page 5 | Lines 14-21
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage t...
+
+Chunk #4 | Page 5 | Lines 1-13
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232...
+
+Chunk #7 | Page 6 | Lines 1-47
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_...
+
+Chunk #12 | Page 10 | Lines 1-13
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART Operation is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically...
+
+Chunk #3 | Page 4 | Lines 1-25
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., Receive buffer contains byte received., Status register indicates Receive buffer full / Transmitter busy., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+………………………………………………
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………...
+
+Chunk #9 | Page 7 | Lines 1-29
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Receive Interrupt (IntRx_O) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishb...
+
+Chunk #8 | Page 6 | Lines 48-75
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Wi...
+
+Chunk #11 | Page 9 | Lines 1-21
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incomi...
+
+Chunk #10 | Page 8 | Lines 1-36
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmi...
+
+Chunk #16 | Page 11 | Lines 1-20
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate tolerance
+The receiver will a...
+
+Chunk #17 | Page 11 | Lines 21-79
+Features: WISHBONE interface compatibility with an 8-bit data bus., Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+240...
+
+Chunk #2 | Page 3 | Lines 1-19
+Features: WISHBONE interface compatibility with an 8-bit data bus., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Transmit buffer contains byte to transmit., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only.
+Text: OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed B...
+
+Chunk #15 | Page 10 | Lines 33-34
+Features: WISHBONE interface compatibility with an 8-bit data bus., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);...
+
+Chunk #14 | Page 10 | Lines 22-32
+Features: Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Baud rate divisor configuration from 1 to 65536 via a generic parameter., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., The core insert a 4 divisor for sampling purpose for the receiver., WB_RST_I is an Asynchronous Reset, Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divi...
+
+Chunk #6 | Page 5 | Lines 22-23
+Features: Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation., Transmitting a byte upon a write to the data input bus WB_DAT_I., Serialization and emission of the byte on the TxD_PAD_O output., IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge)., Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin., Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read., Wishbone bus operation without wait states (WB_CYC_I pin is not used)., Core initialization and readiness upon power on without requiring a reset., Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Transmit Interrupt (IntTx_O) functionality., Receive Interrupt (IntRx_O) functionality., Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1)., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial output signal (TxD_PAD_O) functionality., Serial input signal (RxD_PAD_I) functionality., BR_CLK_I clock input functionality for serialisation/unserialisation., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_CLK_I is the block’s clock input., WB_ADDR_I is used for register selection., WB_WE_I is used for write or read cycle selection., WB_STB_I specifies transfer cycle., WB_ACK_O is the acknowledge of a transfer., Receive buffer contains byte received., Transmit buffer contains byte to transmit., Status register indicates Receive buffer full / Transmitter busy., Receiver buffer located at address 0 is read only., Transmit buffer located at address 0 is write only., Status register located at address 1 is read only., WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.
+Text: • FIFO input/output
+• Control handshaking...
+
+Chunk #0 | Page 1 | Lines 1-6
+Features: Core initialization and readiness upon power on without requiring a reset., Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate., Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only)., Serial input signal (RxD_PAD_I) functionality., The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core., It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA., It is not suited to interface a modem as there is no control handshaking (CTS/RTS)., WB_ACK_O is the acknowledge of a transfer., The core insert a 4 divisor for sampling purpose for the receiver., Status register located at address 1 is read only.
+Text: MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002...
+
+Chunk #1 | Page 2 | Lines 1-1
+Features: Core initialization and readiness upon power on without requiring a reset., WB_ACK_O is the acknowledge of a transfer., WB_RST_I is an Asynchronous Reset, Status register located at address 1 is read only.
+Text: This page has been intentionally left blank...
+

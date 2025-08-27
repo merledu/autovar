@@ -1,0 +1,28 @@
+UART data transmission and reception
+Baud rate configuration
+Number of data bits configuration (5-8)
+Hardware flow control (CTS/RTS)
+Parity generation and checking (odd, even, mark, space, none)
+Number of stop bits configuration (1 or 2)
+Break condition detection and transmission
+Framing error detection
+Parity error detection
+FIFO functionality (size, fill level, overflow)
+Wishbone interface compliance (reads and writes)
+Interrupt generation (RX ready, TX ready, RX FIFO half full, TX FIFO half empty)
+Setup register functionality
+FIFO register functionality
+RX DATA register functionality
+TX DATA register functionality
+Clock frequency requirements
+Receiver reset functionality via RX DATA register
+Transmitter reset functionality via TX DATA register
+Simulation using TCP/IP or standard input/output
+Metastability handling in the receiver
+FIFO length configuration
+Minimum idle baud intervals requirement after a reset
+Transmitter break condition functionality via TX DATA register bit 10
+Hardware flow control disable via HARDWARE_FLOW_CONTROL_PRESENT parameter
+Clear individual error flags (frame, parity, overflow) in the RX DATA register by writing 1
+Transmit FIFO full/empty status bits in TXDATA register (H, Z, E)
+Transmit FIFO reset via TXDATA register E bit

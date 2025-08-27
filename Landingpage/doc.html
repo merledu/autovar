@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>UVMverifier Desktop Documentation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/themes/prism-tomorrow.min.css">
+  <style>
+    :root {
+      --primary-color: #4a3ca0;
+      --accent-color: #7b2cbf;
+      --bg-dark: #15151e;
+      --card-bg: #20202e;
+      --text-light: #ffffff;
+      --text-muted: #b0b0c0;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text-light);
+      line-height: 1.7;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Galaxy Background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 50%, rgba(75, 60, 160, 0.2), transparent 70%);
+      z-index: -1;
+      opacity: 0.5;
+    }
+
+    /* Starry Effect */
+    .stars {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .star {
+      position: absolute;
+      background: var(--text-light);
+      border-radius: 50%;
+      animation: twinkle 5s infinite alternate;
+      opacity: 0.6;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.3; transform: scale(0.8); }
+      100% { opacity: 0.8; transform: scale(1.2); }
+    }
+
+    nav {
+      background: var(--card-bg);
+      padding: 1.2rem 3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-brand {
+      font-size: 1.8rem;
+      font-weight: 700;
+      font-family: 'Poppins', sans-serif;
+      color: var(--primary-color);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .nav-links a {
+      color: var(--text-light);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 1rem;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-color);
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 2px;
+      bottom: -4px;
+      left: 0;
+      background: var(--accent-color);
+      transition: width 0.3s ease;
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 80px;
+      left: 0;
+      width: 260px;
+      padding: 2rem;
+      background: var(--card-bg);
+      height: calc(100vh - 80px);
+      overflow-y: auto;
+      border-right: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      z-index: 900;
+    }
+
+    .sidebar h3 {
+      font-size: 1.3rem;
+      color: var(--primary-color);
+      margin-bottom: 1.5rem;
+      font-weight: 700;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .sidebar a {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: var(--transition);
+    }
+
+    .sidebar a i {
+      margin-right: 0.5rem;
+      color: var(--primary-color);
+    }
+
+    .sidebar a:hover {
+      color: var(--text-light);
+      padding-left: 0.8rem;
+    }
+
+    .main {
+      margin-left: 280px;
+      padding: 3rem 4rem;
+      max-width: 1000px;
+    }
+
+    .section {
+      margin-bottom: 4rem;
+      animation: fadeInUp 0.8s ease-out;
+    }
+
+    h1, h2 {
+      color: var(--primary-color);
+      font-weight: 700;
+      font-family: 'Poppins', sans-serif;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      position: relative;
+      display: inline-block;
+    }
+
+    h1::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+      opacity: 0.7;
+    }
+
+    h2 {
+      font-size: 2rem;
+    }
+
+    h3 {
+      font-size: 1.4rem;
+      color: var(--text-light);
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+
+    h4 {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      font-weight: 500;
+    }
+
+    p, ul, ol {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    ul, ol {
+      padding-left: 2rem;
+    }
+
+    .feature-card {
+      background: var(--card-bg);
+      padding: 2rem;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      margin: 1.5rem 0;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 20% 20%, rgba(75, 60, 160, 0.2), transparent 70%);
+      opacity: 0.3;
+      z-index: -1;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    .workflow-diagram {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1.5rem;
+      margin: 2.5rem 0;
+    }
+
+    .workflow-step {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid var(--glass-border);
+      transition: var(--transition);
+      font-size: 0.95rem;
+      color: var(--text-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .workflow-step::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .workflow-step:hover::before {
+      opacity: 1;
+    }
+
+    .workflow-step i {
+      color: var(--accent-color);
+      font-size: 1.5rem;
+    }
+
+    .workflow-step:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .gui-screenshot {
+      border: 2px solid var(--primary-color);
+      border-radius: 12px;
+      margin: 1.5rem 0;
+      max-width: 100%;
+      display: block;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    pre {
+      background: #2a2a3a;
+      padding: 1.5rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      position: relative;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--glass-border);
+    }
+
+    pre code {
+      font-size: 0.95rem;
+    }
+
+    .copy-button {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: var(--primary-color);
+      color: var(--text-light);
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.3s ease;
+    }
+
+    .copy-button:hover {
+      background: var(--accent-color);
+    }
+
+    .intro-hero {
+      background: var(--card-bg);
+      padding: 3rem;
+      border-radius: 15px;
+      text-align: center;
+      margin-bottom: 4rem;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .intro-hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 80% 20%, rgba(123, 44, 191, 0.3), transparent 70%);
+      opacity: 0.4;
+      z-index: -1;
+    }
+
+    .intro-hero p {
+      max-width: 700px;
+      margin: 0 auto 1.5rem;
+      font-size: 1.1rem;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        display: none;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 2rem;
+      }
+
+      .workflow-diagram {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        padding: 1rem;
+      }
+
+      .nav-links {
+        gap: 1rem;
+      }
+
+      h1 {
+        font-size: 2rem;
+      }
+
+      h2 {
+        font-size: 1.6rem;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .nav-links {
+        display: none;
+      }
+
+      .intro-hero {
+        padding: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars" id="stars"></div>
+  <nav>
+    <a href="index.html" class="nav-brand">UVMverifier Docs</a>
+    <div class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#install">Installation</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#interface">GUI</a>
+      <a href="#api">API</a>
+      <a href="#reports">Reports</a>
+    </div>
+  </nav>
+
+  <div class="sidebar">
+    <h3>Contents</h3>
+    <a href="#home"><i class="fas fa-home"></i> Introduction</a>
+    <a href="#install"><i class="fas fa-tools"></i> Installation</a>
+    <a href="#workflow"><i class="fas fa-cogs"></i> Core Workflow</a>
+    <a href="#how-it-works"><i class="fas fa-info-circle"></i> How It Works</a>
+    <a href="#upload-steps"><i class="fas fa-upload"></i> Upload Steps</a>
+    <a href="#interface"><i class="fas fa-desktop"></i> GUI Interface</a>
+    <a href="#testgen"><i class="fas fa-vial"></i> Test Generation</a>
+    <a href="#execution"><i class="fas fa-rocket"></i> Test Execution</a>
+    <a href="#examples"><i class="fas fa-code"></i> Code Examples</a>
+    <a href="#api"><i class="fas fa-book"></i> API Reference</a>
+    <a href="#reports"><i class="fas fa-chart-line"></i> Reports</a>
+  </div>
+
+  <main class="main">
+    <section class="section" id="home">
+      <div class="intro-hero">
+        <h1>Welcome to UVMverifier</h1>
+        <p>UVMverifier is a cutting-edge desktop application designed to streamline SystemVerilog and UVM-based design verification. With an intuitive GUI, automated test generation, and comprehensive reporting, it empowers engineers to achieve efficient and high-quality verification workflows.</p>
+        <p>Whether you're verifying complex designs or starting a new project, UVMverifier integrates seamlessly with leading simulators and provides actionable insights through detailed coverage metrics.</p>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <h2><i class="fas fa-tools"></i> Installation</h2>
+      <div class="feature-card">
+        <h3>System Requirements</h3>
+        <ul>
+          <li>Windows 10/11 or Linux (Ubuntu 20.04+)</li>
+          <li>Minimum 8GB RAM (16GB recommended)</li>
+          <li>Supported Simulators: Questa, Xcelium, VCS</li>
+        </ul>
+        <h3>Installation Methods</h3>
+        <pre><code class="language-bash"># Windows
+uvmverifier-setup.exe /SILENT /ALLUSERS
+
+# Linux
+sudo apt install ./uvmverifier.deb
+
+# CLI Only
+curl -sSL https://install.uvmverifier.io | bash
+        </code><button class="copy-button">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="section" id="workflow">
+      <h2><i class="fas fa-cogs"></i> Core Workflow</h2>
+      <p>The UVMverifier workflow is designed to guide users efficiently from design upload to result analysis, ensuring a seamless verification process.</p>
+      <div class="workflow-diagram">
+        <div class="workflow-step"><i class="fas fa-upload"></i> Upload Design</div>
+        <div class="workflow-step"><i class="fas fa-robot"></i> Generate Tests</div>
+        <div class="workflow-step"><i class="fas fa-edit"></i> Review/Edit</div>
+        <div class="workflow-step"><i class="fas fa-play-circle"></i> Execute Tests</div>
+        <div class="workflow-step"><i class="fas fa-chart-bar"></i> Analyze Results</div>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works">
+      <h2><i class="fas fa-info-circle"></i> How It Works</h2>
+      <div class="feature-card">
+        <p>UVMverifier leverages UVM methodologies and AI-driven automation to simplify the verification process. Here's how it operates:</p>
+        <ul>
+          <li><strong>Design Parsing</strong>: Upload RTL or specification files, and UVMverifier analyzes the design structure.</li>
+          <li><strong>Test Generation</strong>: Generates UVM-compliant testbenches tailored to your design using advanced algorithms.</li>
+          <li><strong>Simulation</strong>: Seamlessly integrates with simulators like Questa, Xcelium, or VCS for test execution.</li>
+          <li><strong>Analysis</strong>: Delivers real-time feedback on coverage, pass/fail status, and debugging insights.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="upload-steps">
+      <h2><i class="fas fa-upload"></i> Design Upload Steps</h2>
+      <div class="feature-card">
+        <h3>Step-by-Step Upload Process</h3>
+        <ol>
+          <li><strong>Launch UVMverifier</strong>: Open the application on your system.</li>
+          <li><strong>Create a New Project</strong>: Click "New Project" in the Project Navigator and specify a project name and directory.</li>
+          <li><strong>Upload Files</strong>: Navigate to the "Design" tab and either drag-and-drop your RTL/specification files or use the "Browse" button to select them.</li>
+          <li><strong>Validate Input</strong>: Click "Validate" to ensure the uploaded files are compatible with UVMverifier.</li>
+          <li><strong>Save and Proceed</strong>: Save the project configuration and proceed to test generation.</li>
+        </ol>
+        <p><strong>Supported File Formats</strong>: SystemVerilog (.sv), Verilog (.v), VHDL (.vhd), PDF (.pdf), Word (.docx).</p>
+      </div>
+    </section>
+
+    <section class="section" id="interface">
+      <h2><i class="fas fa-desktop"></i> GUI Interface</h2>
+      <div class="feature-card">
+        <h3>Main Components</h3>
+        <img src="gui-main.png" class="gui-screenshot" alt="Main Interface">
+        <ol>
+          <li>Project Navigator: Organize and manage project files.</li>
+          <li>Code Editor: Edit with UVM templates and syntax highlighting.</li>
+          <li>Simulation Console: Monitor real-time simulation logs.</li>
+          <li>Visual Debugger: Debug with interactive breakpoints and visualizations.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="testgen">
+      <h2><i class="fas fa-vial"></i> Test Generation</h2>
+      <div class="feature-card">
+        <h3>Supported Formats</h3>
+        <pre><code class="language-systemverilog">// RTL Formats:
+- SystemVerilog (.sv)
+- Verilog (.v)
+- VHDL (.vhd)
+
+// Specification Formats:
+- PDF (.pdf)
+- Word (.docx)
+        </code><button class="copy-button">Copy</button></pre>
+        <h3>Golden Model Setup</h3>
+        <pre><code class="language-systemverilog">class custom_instr extends uvmverifier_golden_model;
+  function void predict_output();
+    // Custom instruction logic
+  endfunction
+endclass
+        </code><button class="copy-button">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="section" id="execution">
+      <h2><i class="fas fa-rocket"></i> Test Execution</h2>
+      <div class="feature-card">
+        <h3>Execution Methods</h3>
+        <pre><code class="language-bash"># GUI Interactive Mode
+uvmverifier --gui
+
+# CLI Batch Mode
+uvmverifier run -f project.cfg -batch
+        </code><button class="copy-button">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="section" id="examples">
+      <h2><i class="fas fa-code"></i> Code Examples</h2>
+      <div class="feature-card">
+        <pre><code class="language-systemverilog">class riscv_test extends uvm_test;
+  `uvm_component_utils(riscv_test)
+
+  task run_phase(uvm_phase phase);
+    uvmverifier::generate_tests("riscv32");
+    uvmverifier::analyze_coverage();
+  endtask
+endclass
+        </code><button class="copy-button">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="section" id="api">
+      <h2><i class="fas fa-book"></i> API Reference</h2>
+      <div class="feature-card">
+        <h3>Commands</h3>
+        <h4>Project Initialization</h4>
+        <pre><code class="language-bash">uvmverifier init <project>
+        </code><button class="copy-button">Copy</button></pre>
+        <h4>Test Execution</h4>
+        <pre><code class="language-bash">uvmverifier run --suite <name>
+        </code><button class="copy-button">Copy</button></pre>
+        <h4>Report Generation</h4>
+        <pre><code class="language-bash">uvmverifier report --html
+        </code><button class="copy-button">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="section" id="reports">
+      <h2><i class="fas fa-chart-line"></i> Reports & Analysis</h2>
+      <div class="feature-card">
+        <h3>Coverage Metrics</h3>
+        <pre><code class="language-json">{
+  "coverage": {
+    "functional": 92.5,
+    "code": 87.3,
+    "assertion": 95.1
+  },
+  "pass_rate": 98.7%
+}
+        </code><button class="copy-button">Copy</button></pre>
+        <h3>Result Comparison</h3>
+        <pre><code class="language-systemverilog">uvmverifier::compare_results(
+  .current("run_001"),
+  .golden("baseline")
+);
+        </code><button class="copy-button">Copy</button></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/components/prism-bash.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/components/prism-systemverilog.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/components/prism-json.min.js"></script>
+  <script>
+    // Copy to clipboard functionality
+    document.querySelectorAll('.copy-button').forEach(button => {
+      button.addEventListener('click', () => {
+        const code = button.previousElementSibling.textContent;
+        navigator.clipboard.writeText(code).then(() => {
+          button.textContent = 'Copied!';
+          setTimeout(() => button.textContent = 'Copy', 2000);
+        });
+      });
+    });
+
+    // Generate stars for galaxy effect
+    const starsContainer = document.getElementById('stars');
+    for (let i = 0; i < 100; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.width = `${Math.random() * 2 + 1}px`;
+      star.style.height = star.style.width;
+      star.style.left = `${Math.random() * 100}%`;
+      star.style.top = `${Math.random() * 100}%`;
+      star.style.animationDelay = `${Math.random() * 5}s`;
+      starsContainer.appendChild(star);
+    }
+  </script>
+</body>
+</html>
