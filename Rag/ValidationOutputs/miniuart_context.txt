@@ -1,0 +1,11571 @@
+Feature: Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O)
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+te
+Divisor
+
+
+Feature: Asynchronous reset (WB_RST_I)
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Register access (read/write to receive buffer, transmit buffer, status register)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+te
+Divisor
+
+
+Feature: Receive buffer (address 0, read-only)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Transmit buffer (address 0, write-only)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Status register (address 1, read-only)
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Transmitter buffer state (IntTx_O pin, bit 0 of status register)
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Receiver buffer state (IntRx_O pin, bit 1 of status register)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Serial output (TxD_PAD_O)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+te
+Divisor
+
+
+Feature: Serial input (RxD_PAD_I)
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+te
+Divisor
+
+
+Feature: Transmit interrupt (IntTx_O)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+te
+Divisor
+
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+Feature: Receive interrupt (IntRx_O)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+te
+Divisor
+
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+Feature: Baudrate clock (BR_CLK_I)
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+te
+Divisor
+
+
+Feature: Data transmission (serializing WB_DAT_I to TxD_PAD_O)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+te
+Divisor
+
+
+Feature: Data reception (unserializing RxD_PAD_I to WB_DAT_O)
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Baudrate divisor (BRDIVISOR generic parameter)
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+te
+Divisor
+
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+Feature: Baudrate calculation (Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4)
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+te
+Divisor
+
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+Feature: Baudrate tolerance (min/max frequency and period variations)
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+te
+Divisor
+
+
+Feature: No wait states (WB_CYC_I is not used)
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+te
+Divisor
+
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+Feature: Reset functionality (abort pending transmit/receive, set core to idle)
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Status register reset value (XXXXXX01b)
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+te
+Divisor
+
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+Feature: 8-bit data bus width
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+te
+Divisor
+
+
+Feature: WB_ADDR_I width is 2 bits, allowing access to 4 register addresses (verify address decoding).
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: The core is ready to use upon power on without needing reset.
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+te
+Divisor
+
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+Feature: Verify IntRx_O is negated as soon as the received byte is read from WB_DAT_O.
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Verify the core correctly serializes data on TxD_PAD_O upon a write to WB_DAT_I.
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Verify IntTx_O goes low as long as the core cannot accept an incoming byte and goes high when it can.
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Verify serial communication (TxD_PAD_O, RxD_PAD_I) using 1 start bit, 8 data bits, and 1 stop bit.
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+te
+Divisor
+
+
+Feature: Verify operation with BR_CLK_I frequencies of 10MHz and 1.8432MHz using the provided BRDIVISOR values.
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+te
+Divisor
+
+
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+

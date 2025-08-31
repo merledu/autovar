@@ -1,0 +1,36 @@
+WISHBONE interface compatibility with an 8-bit data bus.
+Operation with two separate clocks: one for the WISHBONE interface and one for RS232 bitstream generation.
+Baud rate divisor configuration from 1 to 65536 via a generic parameter.
+Transmitting a byte upon a write to the data input bus WB_DAT_I.
+Serialization and emission of the byte on the TxD_PAD_O output.
+IntTx_O behavior when the core cannot accept an incoming byte (low) and when it can (rising edge).
+Receiving a bitstream on RxD_PAD_I, unserializing the information, and asserting the IntRx_O pin.
+Reading the received byte on the data output bus WB_DAT_O and negating IntRx_O after the read.
+Wishbone bus operation without wait states (WB_CYC_I pin is not used).
+Core initialization and readiness upon power on without requiring a reset.
+Asynchronous assertion of WB_RST_I aborting any pending transmit/receive and setting the core in an idle state.
+Baud rate tolerance for the receiver within a range of -2.60% to +5.90% of the nominal baud rate.
+Transmit Interrupt (IntTx_O) functionality.
+Receive Interrupt (IntRx_O) functionality.
+Operation of the Status Register, including Transmitter buffer state (bit 0) and Receiver buffer state (bit 1).
+Address mapping for Receive Buffer (address 0, read-only), Transmit Buffer (address 0, write-only), and Status Register (address 1, read-only).
+Serial output signal (TxD_PAD_O) functionality.
+Serial input signal (RxD_PAD_I) functionality.
+BR_CLK_I clock input functionality for serialisation/unserialisation.
+The UART is designed to make an interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+WB_CLK_I is the block’s clock input.
+WB_ADDR_I is used for register selection.
+WB_WE_I is used for write or read cycle selection.
+WB_STB_I specifies transfer cycle.
+WB_ACK_O is the acknowledge of a transfer.
+Receive buffer contains byte received.
+Transmit buffer contains byte to transmit.
+Status register indicates Receive buffer full / Transmitter busy.
+The core insert a 4 divisor for sampling purpose for the receiver.
+WB_RST_I is an Asynchronous Reset
+Receiver buffer located at address 0 is read only.
+Transmit buffer located at address 0 is write only.
+Status register located at address 1 is read only.
+WB_WE_I, WB_STB_I, WB_ACK_O are Wishbone signals.

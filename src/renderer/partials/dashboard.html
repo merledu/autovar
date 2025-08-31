@@ -1,0 +1,117 @@
+<header class="content-header">
+  <h2>Dashboard</h2>
+  <div class="header-actions">
+    <button class="btn primary">
+      <i class="fas fa-plus"></i> New Project
+    </button>
+    <button class="btn secondary">
+      <i class="fas fa-upload"></i> Import RTL
+    </button>
+  </div>
+</header>
+
+<div class="content-wrapper">
+  <!-- Welcome Section -->
+  <section class="welcome-section">
+    <div class="welcome-card">
+      <h1>Get Started!</h1>
+      <p class="welcome-text">
+        Welcome to UVMverifier, your AI assistant for rapid and reliable RTL design verification.<br>
+        Easily upload your SystemVerilog RTL files, auto-generate UVM testbenches, and run quick simulations — all in one place.
+      </p>
+      <div class="welcome-actions">
+        <button class="btn primary large" id="startVerificationBtn">
+          <i class="fas fa-play"></i> Start Verification
+        </button>
+        <button class="btn secondary large">
+          <i class="fas fa-book"></i> Documentation
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions Section -->
+  <section class="quick-actions">
+    <h3>Quick Actions</h3>
+    <div class="action-cards">
+      <div class="action-card">
+        <i class="fas fa-file-upload"></i>
+        <h4>Upload RTL</h4>
+        <p>Import your SystemVerilog design files</p>
+      </div>
+      <div class="action-card">
+        <i class="fas fa-magic"></i>
+        <h4>Generate TB</h4>
+        <p>Auto-generate UVM testbench</p>
+      </div>
+      <div class="action-card">
+        <i class="fas fa-bolt"></i>
+        <h4>Run Tests</h4>
+        <p>Execute verification scenarios</p>
+      </div>
+      <div class="action-card">
+        <i class="fas fa-chart-line"></i>
+        <h4>View Coverage</h4>
+        <p>Analyze coverage metrics</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Projects Section -->
+  <section class="recent-projects">
+    <h3>Recent Projects</h3>
+    <div class="project-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Project Name</th>
+            <th>Last Modified</th>
+            <th>Status</th>
+            <th>Coverage</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>AXI4 Interconnect</td>
+            <td>Today, 14:30</td>
+            <td><span class="status-badge running">Running</span></td>
+            <td>
+              <div class="coverage-bar">
+                <div class="coverage-fill" style="width: 78%"></div>
+                <span>78%</span>
+              </div>
+            </td>
+            <td>
+              <button class="icon-btn"><i class="fas fa-play"></i></button>
+              <button class="icon-btn"><i class="fas fa-chart-bar"></i></button>
+              <button class="icon-btn"><i class="fas fa-ellipsis-v"></i></button>
+            </td>
+          </tr>
+          <tr>
+            <td>DDR5 Controller</td>
+            <td>Yesterday, 09:15</td>
+            <td><span class="status-badge completed">Completed</span></td>
+            <td>
+              <div class="coverage-bar">
+                <div class="coverage-fill" style="width: 92%"></div>
+                <span>92%</span>
+              </div>
+            </td>
+            <td>
+              <button class="icon-btn"><i class="fas fa-play"></i></button>
+              <button class="icon-btn"><i class="fas fa-chart-bar"></i></button>
+              <button class="icon-btn"><i class="fas fa-ellipsis-v"></i></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+</div>
+
+<!-- Link external JS -->
+<script src="src\renderer\partials\dashboard.html"></script>
+

@@ -1,0 +1,75 @@
+<header class="content-header">
+  <h2>Settings</h2>
+  <div class="header-actions">
+    <button class="btn primary">
+      <i class="fas fa-save"></i> Save Changes
+    </button>
+  </div>
+</header>
+
+<div class="content-wrapper">
+  <div class="settings-container">
+    <div class="settings-tabs">
+      <button class="tab-btn active">General</button>
+      <button class="tab-btn">Verification</button>
+      <button class="tab-btn">Notifications</button>
+      <button class="tab-btn">Advanced</button>
+    </div>
+
+    <div class="settings-content">
+      <!-- General Settings -->
+      <div class="settings-section">
+        <h3>General Settings</h3>
+        <div class="setting-item">
+          <label for="theme">Theme</label>
+          <select id="theme">
+            <option>Light</option>
+            <option>Dark</option>
+            <option>System Default</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label for="project-location">Default Project Location</label>
+          <div class="path-selector">
+            <input type="text" id="project-location" value="~/uvm_projects">
+            <button class="btn secondary"><i class="fas fa-folder-open"></i> Browse</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verification Settings -->
+      <div class="settings-section">
+        <h3>Verification Settings</h3>
+        <div class="setting-item">
+          <label for="uvm-version">Default UVM Version</label>
+          <select id="uvm-version">
+            <option>1.2</option>
+            <option selected>1.1d</option>
+            <option>1.0</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label><input type="checkbox" checked> Auto-generate assertions</label>
+        </div>
+        <div class="setting-item">
+          <label><input type="checkbox" checked> Enable coverage collection</label>
+        </div>
+      </div>
+
+      <!-- Simulation Settings -->
+      <div class="settings-section">
+        <h3>Simulation Settings</h3>
+        <div class="setting-item">
+          <label for="simulator">Simulator</label>
+          <select id="simulator">
+            <option selected>Verilator</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label for="timeout">Simulation Timeout (minutes)</label>
+          <input type="number" id="timeout" value="60">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

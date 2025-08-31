@@ -1,0 +1,30 @@
+Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O)
+Transmit Interrupt (IntTx_O)
+Receive Interrupt (IntRx_O)
+Baudrate clock (BR_CLK_I)
+Serial output signal (TxD_PAD_O)
+Serial input signal (RxD_PAD_I)
+Receive buffer functionality (address 0, read-only)
+Transmit buffer functionality (address 0, write-only)
+Status register functionality (address 1, read-only)
+Transmitter buffer state indication in Status register (Bit 0)
+Receiver buffer state indication in Status register (Bit 1)
+Transmitter serialization of data on WB_DAT_I to TxD_PAD_O
+Receiver deserialization of data from RxD_PAD_I to WB_DAT_O
+IntTx_O assertion/de-assertion based on transmitter buffer state
+IntRx_O assertion/de-assertion based on receiver buffer state
+Wishbone compatibility (8-bit)
+No wait states (WB_CYC_I not used)
+Initialization state (ready to use upon power on)
+Asynchronous reset (WB_RST_I) aborts transmit/receive and sets idle state
+Baudrate divisor (BRDIVISOR) functionality
+Baudrate calculation: Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Baudrate tolerance (receiver accepts variations)
+Minimum Baudrate Frequency (Nominal Baudrate - 2.60%)
+Maximum Baudrate Frequency (Nominal Baudrate + 5.90%)
+Minimum Baudrate Period (Nominal period -5.90%)
+Maximum Baudrate Period (Nominal period +2.60%)
+Transmitter buffer state = IntTx_O pin in Status register (Bit 0)
+Receiver buffer state = IntRx_O pin in Status register (Bit 1)
+Status register reset value (XXXXXX01b)
+WB_RST_I aborts any pending transmit / receive

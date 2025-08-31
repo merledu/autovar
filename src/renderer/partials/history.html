@@ -1,0 +1,67 @@
+<header class="content-header">
+  <h2>Verification History</h2>
+  <div class="header-actions">
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="Search runs..." />
+    </div>
+  </div>
+</header>
+
+<div class="content-wrapper">
+  <div class="history-container">
+    <div class="history-filters">
+      <div class="filter-group">
+        <label for="date-range">Date Range:</label>
+        <select id="date-range">
+          <option>Last 7 days</option>
+          <option selected>Last 30 days</option>
+          <option>Last 6 months</option>
+          <option>Custom range</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="status">Status:</label>
+        <select id="status">
+          <option>All</option>
+          <option>Completed</option>
+          <option>Failed</option>
+          <option>Running</option>
+        </select>
+      </div>
+      <button class="btn secondary">
+        <i class="fas fa-filter"></i> Apply Filters
+      </button>
+    </div>
+
+    <div class="history-list">
+      <div class="history-item">
+        <div class="item-header">
+          <h3>AXI4 Verification v1.2</h3>
+          <span class="timestamp">Today, 14:30</span>
+        </div>
+        <div class="item-details">
+          <div class="detail">
+            <span class="label">Status:</span>
+            <span class="status-badge completed">Completed</span>
+          </div>
+          <div class="detail">
+            <span class="label">Duration:</span>
+            <span>1h 24m</span>
+          </div>
+          <div class="detail">
+            <span class="label">Coverage:</span>
+            <div class="mini-coverage-bar" style="--width: 89%">
+              <span>89%</span>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn"><i class="fas fa-redo"></i> Rerun</button>
+            <button class="icon-btn"><i class="fas fa-chart-bar"></i> Report</button>
+            <button class="icon-btn"><i class="fas fa-ellipsis-h"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

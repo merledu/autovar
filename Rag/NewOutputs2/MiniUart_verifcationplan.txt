@@ -1,0 +1,789 @@
+🔹 Feature: Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O)
+### Feature: Wishbone Interface
+**Sub Feature:** Basic Read/Write Operations
+**Description:** The UART IP core communicates with the system via an 8-bit Wishbone interface. This feature covers basic read and write operations to the core's registers.
+**Verification Goal:** Verify correct read and write functionality to the UART's registers, ensuring data integrity and proper acknowledgment signals (WB_ACK_O). Verify that the core does not use wait states (WB_CYC_I is not used). Verify reset functionality via WB_RST_I.
+**UVM Components Involved:** test, env, wb_agent, wb_driver, wb_monitor, scoreboard, uart_agent, uart_monitor, coverage
+**Pass/Fail Criteria:** Correct data is written to and read from the registers. WB_ACK_O is asserted after each successful transaction. WB_DAT_O reflects expected values after a read. WB_RST_I resets the core to its idle state, aborting any ongoing transfer.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional, Code
+**Link to Coverage:** functional_coverage.ucdb (includes covergroups for WB transactions and register access), code_coverage.rpt
+**Target Register and Justification:** Address 0x00 (Data Register - transmit/receive) for sending and receiving data. Address 0x04 (Status Register - Interrupt flags) to check the interrupt generation (IntTx_O, IntRx_O). These registers are fundamental for UART operation.
+**Test Case Range (Min / Mid / Max):** Min: Single byte read/write, Mid: Burst of 16 byte read/write, Max: Continuous stream of random data read/write with random delay between transactions.
+**Testcase Design:** "The testcase will randomize the Wishbone signals (WB_ADDR_I, WB_DAT_I, WB_WE_I, WB_STB_I) to perform different read and write operations to the UART registers. A reset sequence will also be implemented. The scoreboard will compare the written data with the read data to ensure data integrity. Coverage points will track the different types of Wishbone transactions."
+**Testcase Steps:**
+1. Reset the DUT using WB_RST_I.
+2. Write a byte to the Data Register (0x00).
+3. Read back the same byte from the Data Register (0x00).
+4. Check if the read data matches the written data.
+5. Repeat steps 2-4 multiple times with different data values and register addresses.
+6. Check the status register (0x04) after a transmission.
+7. Generate an interrupt by sending or receiving data and verify IntTx_O or IntRx_O is asserted, and then cleared after a read.
+**Testcase Inputs:** Random data values for WB_DAT_I, random addresses for WB_ADDR_I, random delays between transactions.
+**Testcase Outputs:** WB_ACK_O asserted, WB_DAT_O matching expected data during read operations, IntTx_O/IntRx_O assertion/de-assertion, proper register updates.
+**Randomization Constraints and Rationale:** WB_ADDR_I should be constrained to valid register addresses (0x00 and 0x04). WB_DAT_I should be randomized across the full 8-bit range. Random delays are introduced between transactions to simulate realistic bus activity.
+**Sequence Implementation Notes:** A dedicated `wb_sequence` will be created to generate Wishbone transactions. This sequence will be parameterized to allow for different types of transactions (read, write, reset) and register addresses. The sequence will be used within a higher-level UART test sequence. The `uart_test_sequence` will extend from `uvm_test`.
+
+
+🔹 Feature: Transmit Interrupt (IntTx_O)
+### Feature: Transmit Interrupt (IntTx_O)
+**Sub Feature:** N/A
+**Description:** The IntTx_O signal indicates the transmitter buffer state. A rising edge on IntTx_O indicates that the UART core can accept another byte for transmission.
+**Verification Goal:** Verify that the IntTx_O signal correctly reflects the transmitter's ability to accept new data, and that the interrupt is asserted and de-asserted according to the specification.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, uart_agent (driver, monitor), wb_agent (driver, monitor)
+**Pass/Fail Criteria:** IntTx_O goes high after a byte has been transmitted, indicating the core is ready for another byte. IntTx_O goes low after writing a byte to WB_DAT_I. The timing of the IntTx_O assertion aligns with the baud rate and transmission duration.
+**Test Type:** Directed, Constrained Random
+**Coverage Method:** Functional, Assertion, Covergroups (state transitions of IntTx_O)
+**Link to Coverage:** uart_tx_coverage.ucdb, IntTx_O_transitions covergroup
+**Target Register and Justification:** Status register (Bit 0) - to verify the IntTx_O value is correctly reflected in the register.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Single byte transmission.
+*   Mid: Short burst of 16 bytes transmission.
+*   Max: Long burst of 256 bytes transmission.
+**Testcase Design:** "Write data to the UART via the Wishbone interface, monitor the IntTx_O signal, and check the status register for the correct value. Vary the number of bytes transmitted in a burst."
+**Testcase Steps:**
+1.  Reset the UVM environment.
+2.  Write data to WB_DAT_I.
+3.  Monitor IntTx_O signal.
+4.  Read the Status Register and verify Bit 0 matches the IntTx_O signal.
+5.  Repeat steps 2-4 for a configurable number of bytes.
+**Testcase Inputs:** Data written to WB_DAT_I (random or pre-defined values), Baud rate divisor configuration.
+**Testcase Outputs:** IntTx_O signal assertion and de-assertion, Status Register value (Bit 0), Correct transmission of the data.
+**Randomization Constraints and Rationale:**
+*   WB_DAT_I: Randomize the data values to ensure thorough testing.
+*   Number of bytes in burst: Randomize between 1 and 256 to stress the buffer.
+*   Baud rate divisor: Randomize to test at different baud rates.
+**Sequence Implementation Notes:** Create a sequence that generates a series of Wishbone write transactions to WB_DAT_I. The sequence should monitor the IntTx_O signal and verify that it behaves as expected. The sequence also reads the Status Register and compares Bit 0 to IntTx_O.
+
+
+🔹 Feature: Receive Interrupt (IntRx_O)
+### Feature: Receive Interrupt (IntRx_O)
+**Sub Feature:** None
+**Description:** Upon reception of a bitstream on RxD_PAD_I, the core will unserialise the information and assert IntRx_O pin. This indicates that the received byte can be read on WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+**Verification Goal:** Verify that IntRx_O is asserted when a valid byte is received on RxD_PAD_I and deasserted after WB_DAT_O is read.
+**UVM Components Involved:** test, env, rx_agent (driver, monitor, sequencer), wb_agent (monitor), scoreboard, coverage
+**Pass/Fail Criteria:** IntRx_O is asserted after RxD_PAD_I receives a full byte. IntRx_O is deasserted when the Wishbone master reads WB_DAT_O. The value on WB_DAT_O must match the transmitted byte.
+**Test Type:** Constrained Random, Directed
+**Coverage Method:** Functional, Covergroups, Assertion
+**Link to Coverage:** uart_rx_coverage.ucdb
+**Target Register and Justification:** Status Register (bit 1) - Observing this bit confirms the state of the receiver buffer and corresponds directly to IntRx_O.
+**Test Case Range (Min / Mid / Max):**
+* Min: Single byte reception with minimum Baudrate divisor.
+* Mid: Multiple byte reception with nominal Baudrate divisor.
+* Max: Consecutive bytes reception with maximum Baudrate divisor and random delays between transmissions.
+**Testcase Design:** "A UVM sequence drives the RxD_PAD_I signal with a byte stream. The Wishbone master reads the received data on WB_DAT_O. The UVM monitor observes IntRx_O and WB_DAT_O and reports errors if the expected behavior is not observed."
+**Testcase Steps:**
+1. Configure Baudrate divisor using VHDL generic.
+2. Drive RxD_PAD_I with a byte stream.
+3. Monitor IntRx_O assertion.
+4. Initiate Wishbone read cycle.
+5. Monitor IntRx_O deassertion.
+6. Compare data read from WB_DAT_O with transmitted data.
+**Testcase Inputs:** Byte stream to be transmitted on RxD_PAD_I, WB_STB_I for the read cycle.
+**Testcase Outputs:** Assertion of IntRx_O, Valid data on WB_DAT_O, Deassertion of IntRx_O after WB_DAT_O is read.
+**Randomization Constraints and Rationale:**
+* Data values on RxD_PAD_I: Random values to ensure all data combinations are tested.
+* Delays between byte transmissions: Random delays to test the UART's ability to handle varying data rates.
+* Baudrate divisor values: Random values within a range to check the impact on interrupt timings.
+**Sequence Implementation Notes:** The RX sequence will generate the appropriate serial stream on RxD_PAD_I. A separate Wishbone sequence will initiate the data read after the IntRx_O is asserted. The RX monitor samples the data on WB_DAT_O and validates against the sent stimulus.
+
+
+🔹 Feature: Baudrate clock (BR_CLK_I)
+### Feature: Baudrate Clock (BR_CLK_I)
+**Sub Feature:** Baudrate Generation and Tolerance
+**Description:** The UART's baudrate is derived from the BR_CLK_I input clock and a programmable divisor (BRDIVISOR). The receiver must correctly deserialize data within a specified frequency tolerance (+5.90% to -2.60% of the nominal baudrate).
+**Verification Goal:** Verify that the UART correctly transmits and receives data across the supported baudrate range, and remains functional within the specified baudrate tolerance.
+**UVM Components Involved:** test, env, uart_agent, br_clk_driver, sequencer, monitor, scoreboard, coverage
+**Pass/Fail Criteria:** Successful transmission and reception of data without errors. Error flags should not be asserted within the tolerance range. Errors should be triggered outside the tolerance range.
+**Test Type:** Constrained random, directed
+**Coverage Method:** Functional, assertion, covergroups, coverpoints.
+**Link to Coverage:** uart_cov.sv, uart_cov_report.txt
+**Target Register and Justification:** Transmit buffer (address 0, write) and Receive buffer (address 0, read). These registers are fundamental to the UART's transmit and receive functionality. Status register (address 1, read) to check for receive buffer full/transmit buffer empty.
+**Test Case Range (Min / Mid / Max):** BRDIVISOR = 65 (38400 baud), BRDIVISOR = 260 (9600 baud), BRDIVISOR = 2080 (1200 baud) at 10MHz BR_CLK_I
+**Testcase Design:** "The test involves configuring the BRDIVISOR to achieve various baudrates, transmitting a series of data packets, and verifying that the received data matches the transmitted data."
+**Testcase Steps:**
+1. Configure BRDIVISOR via the generic parameter.
+2. Drive WB_CLK_I and BR_CLK_I.
+3. Transmit a data packet through the transmit buffer (WB_DAT_I, WB_ADDR_I = 0, WB_WE_I = 1).
+4. Monitor the received data in the receive buffer (WB_DAT_O, WB_ADDR_I = 0, WB_WE_I = 0).
+5. Compare the transmitted and received data in the scoreboard.
+6. Check the status register for errors.
+7. Repeat steps 3-6 for multiple data packets and different baudrates.
+8. Introduce small variations in BR_CLK_I frequency around each Baudrate to test tolerance.
+**Testcase Inputs:** Data packets to transmit, BRDIVISOR values. BR_CLK_I frequency.
+**Testcase Outputs:** Received data, status register values, pass/fail status.
+**Randomization Constraints and Rationale:** BRDIVISOR values are randomized within a specified range, but constrained to produce valid baudrates close to nominal baudrates in the spec. Data packets are randomized to cover different byte values. BR_CLK_I frequency can be randomized within a tolerance range to verify the receiver’s tolerance.
+**Sequence Implementation Notes:** The UVM sequence will generate stimulus for the transmit buffer and read the receive buffer, verifying proper data transmission and reception based on the configured BRDIVISOR. Separate sequences will handle BR_CLK_I frequency variations.
+
+
+🔹 Feature: Serial output signal (TxD_PAD_O)
+### Feature: Serial output signal (TxD_PAD_O)
+**Sub Feature:** Data Transmission
+**Description:** The UART core serializes data received on the WB_DAT_I bus and transmits it bit-by-bit on the TxD_PAD_O signal.
+**Verification Goal:** Verify the correct serialization, timing (baud rate), and data integrity of the transmitted data on TxD_PAD_O. Verify correct assertion and de-assertion of IntTx_O.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, uart_agent (driver, monitor), wishbone_agent (driver, monitor), coverage.
+**Pass/Fail Criteria:** Correct serial data transmission on TxD_PAD_O matching the input data on WB_DAT_I. Proper timing of each bit according to the configured baud rate. IntTx_O asserts low when ready to accept new data. IntTx_O asserts high after data is written and held until transmission complete.
+**Test Type:** directed, constrained random.
+**Coverage Method:** functional, covergroups, coverpoints.
+**Link to Coverage:** uart_tx_cov.sv
+**Target Register and Justification:** Baud rate divisor (generic parameter) - affects the timing of TxD_PAD_O. Address mapped via WB_ADDR_I.
+**Test Case Range (Min / Mid / Max):** 1 (fastest baud rate), 16 (moderate baud rate), 65536 (slowest baud rate)
+**Testcase Design:** "Send a sequence of bytes via the Wishbone interface and monitor the TxD_PAD_O signal to ensure correct serialization and timing. Verify the correct assertion and deassertion of IntTx_O."
+**Testcase Steps:**
+1. Configure the baud rate divisor using a sequence to write to the simulated memory mapped registers.
+2. Send a data byte via the Wishbone interface using the wishbone agent.
+3. Monitor the TxD_PAD_O signal using the uart_agent monitor and extract the transmitted bits.
+4. Check the validity of the data sent by checking the sampled data against the sent data, validating the start and stop bits, and measuring the time each bit is asserted to confirm correct baud rate.
+5. Check the assertion and deassertion of IntTx_O.
+
+**Testcase Inputs:** Data bytes to be transmitted (WB_DAT_I), baud rate divisor.
+**Testcase Outputs:** Serial data stream on TxD_PAD_O, assertion/deassertion of IntTx_O.
+**Randomization Constraints and Rationale:** Data bytes on WB_DAT_I should be randomized. Baud rate divisor should be randomized across a reasonable range to ensure robust verification of timing. Constraints ensure divisor values are within the legal range.
+**Sequence Implementation Notes:** A UVM sequence will be created to generate the data to be written to the WB_DAT_I and a configuration sequence will program the baud rate divisor. The sequence will drive the wishbone agent. A separate sequence will be created to monitor the TxD_PAD_O signal and decode the transmitted data. This monitor sequence will sample the signal based on the configured baud rate.
+
+
+🔹 Feature: Serial input signal (RxD_PAD_I)
+### Feature: Serial input signal (RxD_PAD_I)
+**Sub Feature:** Data Reception and IntRx_O assertion
+**Description:** The UART core receives serial data on the RxD_PAD_I input, unserializes it, stores it in a register, and asserts the IntRx_O interrupt. The received data can be read from the WB_DAT_O after the IntRx_O is asserted.
+**Verification Goal:** Verify correct reception of data on RxD_PAD_I, proper unserialization, correct data storage in the read register, and accurate assertion and negation of IntRx_O. Also, verify the availability of the received data on WB_DAT_O after IntRx_O is asserted.
+**UVM Components Involved:** uart_env, uart_rx_agent, uart_rx_driver, uart_rx_monitor, uart_scoreboard, uart_rx_sequence
+**Pass/Fail Criteria:** Received data on WB_DAT_O matches the transmitted data on RxD_PAD_I. IntRx_O asserts and negates at appropriate times. WB_ACK_O asserts on a read access when IntRx_O is high.
+**Test Type:** Constrained Random, Directed
+**Coverage Method:** Functional, Covergroups on data values, error conditions (framing, parity if implemented), and IntRx_O assertion/negation timing.
+**Link to Coverage:** rx_coverage.ucdb
+**Target Register and Justification:** Receive Data Register (RDR) - This register holds the received data and is the primary output of the RxD_PAD_I feature. Its value must be verified against the transmitted data.
+**Test Case Range (Min / Mid / Max):**
+Min: Single byte transmission with no errors.
+Mid: Multiple byte transmission with varying data patterns.
+Max: Maximum continuous byte stream with different baud rates and data patterns.
+**Testcase Design:** "Create UVM sequences to send varying data patterns via RxD_PAD_I. The sequences should control the baud rate (through the BR_CLK_I frequency relative to WB_CLK_I) and introduce potential error conditions (e.g., incorrect start/stop bits via adjusted timing). Use the monitor to capture the received data and the scoreboard to compare it with the transmitted data and also check IntRx_O assertion/negation."
+**Testcase Steps:**
+1. Configure the UART environment (baud rate divisor via agent configuration).
+2. Send a sequence of bytes through RxD_PAD_I via the rx_driver.
+3. Monitor RxD_PAD_I, WB_DAT_O, and IntRx_O signals.
+4. The scoreboard compares the received data on WB_DAT_O with the transmitted data.
+5. The scoreboard also verifies the timing of the IntRx_O signal.
+6. Collect coverage metrics on received data values and IntRx_O behavior.
+**Testcase Inputs:** Serial data stream on RxD_PAD_I.
+**Testcase Outputs:** Data available on WB_DAT_O after IntRx_O assertion. WB_ACK_O asserted on a read of WB_DAT_O.
+**Randomization Constraints and Rationale:** Randomize the data values transmitted to RxD_PAD_I to exercise various bit patterns. Randomize the number of bytes transmitted in a sequence. Constrain the baud rate within acceptable limits to avoid errors.
+**Sequence Implementation Notes:** The `uart_rx_sequence` will generate the stimulus for the `uart_rx_driver`. This sequence will use virtual interface methods to control the RxD_PAD_I signal, ensuring correct timing and bit-banging of the serial data. The sequence should also generate error scenarios like framing errors and incorrect parity bits (if supported) to check the error handling of the UART core.
+
+
+🔹 Feature: Receive buffer functionality (address 0, read-only)
+### Feature: Receive buffer functionality (address 0, read-only)
+**Sub Feature:** Reading received data from the receive buffer.
+**Description:** The UART receives serial data on RxD_PAD_I, deserializes it, and makes it available for reading at address 0 via the Wishbone interface. The IntRx_O signal is asserted when data is available.
+**Verification Goal:** Verify that data received on RxD_PAD_I is correctly deserialized, stored in the receive buffer, and can be accurately read via the Wishbone interface at address 0. Also verify that IntRx_O is asserted and deasserted correctly.
+**UVM Components Involved:** test, env, rx_agent, wb_agent, uart_sequence, uart_driver, uart_monitor, wb_driver, wb_monitor, scoreboard, coverage
+**Pass/Fail Criteria:** The data read from address 0 matches the data transmitted serially on RxD_PAD_I. IntRx_O asserts when data is available and deasserts when data is read. Wishbone transfers complete successfully with WB_ACK_O asserted.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional, code
+**Link to Coverage:** Functional: uart_rx_buffer_cov, Code: uart_rtl.ucdb
+**Target Register and Justification:** Address 0 (Data Output Register). This is where the received data is stored and read from. The Status register (bit 1) also reflects the buffer state (IntRx_O), which is verified concurrently.
+**Test Case Range (Min / Mid / Max):**
+* Min: Receive a single byte with no errors.
+* Mid: Receive multiple bytes with random data and random delays between bytes.
+* Max: Receive a long stream of bytes continuously until the simulation ends, verifying error handling with respect to the buffer filling.
+**Testcase Design:** "Generate a sequence that transmits random bytes through the rx_agent, and reads the same number of bytes from address 0 using the wb_agent. Compare the transmitted and received data in the scoreboard."
+**Testcase Steps:**
+1. Configure the UART environment.
+2. Generate a sequence of random bytes to be transmitted by the rx_agent.
+3. The rx_agent serializes and transmits the bytes through RxD_PAD_I.
+4. The UART core deserializes the data and stores it in the receive buffer at address 0.
+5. The UART core asserts the IntRx_O signal.
+6. The wb_agent initiates a read transaction to address 0.
+7. The wb_agent reads the data from the receive buffer.
+8. The wb_agent asserts WB_ACK_O.
+9. The UART core deasserts the IntRx_O signal after the read.
+10. The scoreboard compares the transmitted and received data.
+**Testcase Inputs:** Random byte streams for RxD_PAD_I
+**Testcase Outputs:** Data read from address 0 matches data transmitted on RxD_PAD_I. IntRx_O asserts upon reception and deasserts upon read. WB_ACK_O is asserted for all valid Wishbone read transactions.
+**Randomization Constraints and Rationale:**
+* Byte data: Random values between 0x00 and 0xFF to cover all possible data values.
+* Delay between bytes: Random delays to simulate various data rates and inter-byte timings, ensuring the receiver handles different data arrival patterns.
+* BRDIVISOR: Randomize the baud rate divisor to stress test deserialization across supported baud rates.
+**Sequence Implementation Notes:** The uart_sequence will generate random data and drive the rx_agent with it. It will also drive the wb_agent to initiate read transactions to address 0 after asserting IntRx_O. The sequence monitors IntRx_O using a wait_on trigger event. The sequence also controls the timing between the bytes and the delays before the read operation.
+
+
+🔹 Feature: Transmit buffer functionality (address 0, write-only)
+### Feature: Transmit buffer functionality
+**Description:** The core serializes and emits a byte written to the data input bus (WB_DAT_I) via the Wishbone interface. IntTx_O goes low when the buffer is busy and high when ready for another byte.
+**Verification Goal:** Verify that writing data to the transmit buffer (address 0) initiates serialization and transmission via TxD_PAD_O. Verify IntTx_O behavior accurately reflects the buffer status.
+**UVM Components Involved:** test, env, tx_agent, wb_agent, tx_driver, wb_driver, tx_monitor, wb_monitor, scoreboard, coverage, tx_sequence.
+**Pass/Fail Criteria:** Correct serialization of the written byte on TxD_PAD_O. IntTx_O asserted high after reset, de-asserted low upon write, and re-asserted high after transmission completion. Correct data on TxD_PAD_O based on data written on WB_DAT_I.
+**Test Type:** Constrained random.
+**Coverage Method:** Functional, code, assertion. Covergroups for IntTx_O transitions, TxD_PAD_O data patterns.
+**Link to Coverage:** uart_tx_cg.sv, uart_tx_assertions.sv
+**Target Register and Justification:** Address 0 (implicit, write-only for transmit buffer). Writing to this address initiates the transmission process, a key aspect of the UART functionality. Status Register (address 1) bit 0 (Transmitter buffer state) can also be read to check buffer state although it is the same as IntTx_O.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Single byte transmission.
+*   Mid: Multiple consecutive byte transmissions.
+*   Max: Long stream of random byte transmissions with delays.
+**Testcase Design:** "The testcase will write random bytes to the transmit buffer via the Wishbone interface. Monitors on the Wishbone interface and TxD_PAD_O and IntTx_O will capture the data, serialized output, and interrupt status. The scoreboard will verify the correctness of the transmission and interrupt behavior."
+**Testcase Steps:**
+1.  Reset the DUT.
+2.  Write a data byte to address 0 (transmit buffer) via the Wishbone interface.
+3.  Monitor TxD_PAD_O and IntTx_O.
+4.  Verify that the byte written is correctly serialized and transmitted on TxD_PAD_O.
+5.  Verify that IntTx_O goes low after the write and high after the transmission is complete.
+6.  Repeat steps 2-5 with different data bytes and transmission rates.
+**Testcase Inputs:** Random 8-bit data values for WB_DAT_I, controlled delays between writes.
+**Testcase Outputs:** Serialized data on TxD_PAD_O matching the written data, IntTx_O transitions reflecting buffer status.
+**Randomization Constraints and Rationale:**
+*   Randomize data values for WB_DAT_I to cover the entire data range (0-255). Ensures comprehensive testing of the serialization logic.
+*   Randomize delays between consecutive writes to simulate different transmission rates and buffer occupancy scenarios.
+*   Constrain delays to ensure that the previous transmission completes before the next write.
+**Sequence Implementation Notes:** A `tx_sequence` will generate random byte transactions and drive them to the Wishbone interface using the `wb_driver`. The `tx_monitor` will capture the serialized data from TxD_PAD_O and the `wb_monitor` will capture writes to address 0. The scoreboard will compare the written data with the serialized data and verify the timing of IntTx_O.
+
+
+🔹 Feature: Status register functionality (address 1, read-only)
+### Feature: Status register functionality (address 1, read-only)
+**Sub Feature:** IntTx_O and IntRx_O status bits
+**Description:** The status register (address 1) reflects the state of the transmitter (IntTx_O) and receiver (IntRx_O) buffers. Bit 0 indicates the transmitter buffer state (0=busy, 1=ready), and bit 1 indicates the receiver buffer state (0=empty, 1=full).
+**Verification Goal:** Verify that the status register bits accurately reflect the IntTx_O and IntRx_O signals. Also, verify that the register is read-only.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, uart_agent.
+**Pass/Fail Criteria:** Reading address 1 returns a value where bit 0 matches the IntTx_O signal and bit 1 matches the IntRx_O signal. Attempts to write to address 1 are ignored and do not change the register value.
+**Test Type:** directed and constrained random.
+**Coverage Method:** functional and code.
+**Link to Coverage:** uart_cov.ucdb
+**Target Register and Justification:** Status register (address 1). It directly reflects the internal state of the UART and is the key register for monitoring the Tx and Rx status.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Initial state, both buffers empty (IntTx_O = 1, IntRx_O = 0)
+*   Mid: Transmitting a byte, then receiving a byte (IntTx_O toggles from 1 to 0 and back to 1, IntRx_O toggles from 0 to 1 and back to 0)
+*   Max: Continuously transmitting and receiving bytes with minimal idle time.
+**Testcase Design:** "The test will involve reading the status register under various operating conditions (idle, transmitting, receiving, both transmitting and receiving) and verifying that the read value matches the state of the IntTx_O and IntRx_O signals. An attempt to write to the status register should be made and verified that register value is unchanged",
+**Testcase Steps:**
+1.  Reset the UART.
+2.  Read the status register and verify that IntTx_O is 1 and IntRx_O is 0.
+3.  Write a byte to the transmit data register.
+4.  Read the status register and verify that IntTx_O is 0.
+5.  Wait for IntTx_O to go high.
+6.  Read the status register and verify that IntTx_O is 1.
+7.  Force RxD_PAD_I to simulate receiving a byte.
+8.  Wait for IntRx_O to go high.
+9.  Read the status register and verify that IntRx_O is 1.
+10. Read the receive data register.
+11. Read the status register and verify that IntRx_O is 0.
+12. Attempt to write a value to the status register.
+13. Read the status register again. Verify that the value is unchanged and matches the expected value based on IntTx_O and IntRx_O.
+
+**Testcase Inputs:** Write strobe to data input bus WB_DAT_I, simulated bitstream on RxD_PAD_I, write strobe to status register address.
+**Testcase Outputs:** WB_ACK_O assertion after read/write, correct status register value on WB_DAT_O during read, IntTx_O, IntRx_O signal transitions.
+**Randomization Constraints and Rationale:** Randomize the data written to the transmit register. Randomize the bit stream injected on RxD_PAD_I. This helps to exercise different data patterns and timing scenarios. Add a constraint to prevent simultaneous transmit and receive in some tests to isolate the functionality.
+**Sequence Implementation Notes:** Create a base sequence for reading and writing to registers. Create specialized sequences for transmitting and receiving data. The status register test sequence will use the transmit and receive sequences and then read the status register to verify the correct values. A sequence to test writing to the read-only status register will also be created. The monitor will sample the IntTx_O and IntRx_O signals and send transactions to the scoreboard.
+
+
+🔹 Feature: Transmitter buffer state indication in Status register (Bit 0)
+### Feature: Transmitter Buffer State Indication in Status Register
+**Sub Feature:** None
+**Description:** Bit 0 of the Status register indicates the transmitter buffer state. '0' means the transmitter is busy and cannot accept a new byte. '1' means the transmitter is ready to accept a new byte.
+**Verification Goal:** Verify that the Status register bit 0 (Transmitter buffer state) accurately reflects the transmitter's ability to accept new data. Specifically, it should be '0' when the transmitter is busy transmitting a byte and '1' when it is idle and ready to transmit.
+**UVM Components Involved:** test, env, transmitter agent (driver, monitor), receiver agent (monitor), sequence, scoreboard.
+**Pass/Fail Criteria:** The Status register's bit 0 must transition to '0' when data is written to the transmitter, indicating a busy state. It must transition back to '1' after the complete transmission of the byte, indicating an idle state. The scoreboard should compare the transmitted data with the expected serial output.
+**Test Type:** Directed, Constrained Random
+**Coverage Method:** Functional, Code
+**Link to Coverage:** Coverage DB generated by simulator (e.g., `uvm_covdb_report("uart_covdb.ucdb")`) or line coverage report.
+**Target Register and Justification:** Status Register (address 0x00). Reading the Status register allows observation of the transmitter buffer state. Data register (address 0x04) for writing data into transmitter buffer
+**Test Case Range (Min / Mid / Max):**
+*   Min: Send one byte, check status bit changes
+*   Mid: Send multiple bytes with varying delays between them, check status bit changes
+*   Max: Continuously send data to the transmitter, check status bit changes, and that no data is lost or corrupted.
+
+**Testcase Design:** "Write data to the transmitter. Monitor the Status register. Check that Status[0] goes to 0, signifying busy. Wait for transmission to complete by either using the expected transmission time and clock frequency or by monitoring TxD_PAD_O. Check that Status[0] returns to 1, signifying ready."
+**Testcase Steps:**
+1.  Reset the DUT.
+2.  Read the Status register. Verify that bit 0 is '1' (transmitter ready).
+3.  Write a byte to the Data register (initiate transmission).
+4.  Read the Status register. Verify that bit 0 is '0' (transmitter busy).
+5.  Wait for the transmission to complete.
+6.  Read the Status register. Verify that bit 0 is '1' (transmitter ready).
+7.  Repeat steps 3-6 with different data values and transmission rates.
+**Testcase Inputs:** Data values to be transmitted, Baud rate divisor (BRDIVISOR), BR_CLK_I frequency, number of bytes to be transmitted.
+**Testcase Outputs:** Status register bit 0 transitions, transmitted data on TxD_PAD_O, indication of interrupt signal IntTx_O (though we don't directly check for interrupt).
+**Randomization Constraints and Rationale:**
+*   Data values: Randomize the 8-bit data to be transmitted to cover all possible byte values.
+*   Baud rate divisor (BRDIVISOR): Randomize the BRDIVISOR to vary the transmission rate. Use a constraint to ensure that the resulting baud rate is within the supported range, preventing excessively slow or fast transmission that may cause issues.
+*   Inter-byte delay: Randomize the delay between consecutive byte transmissions to simulate different traffic patterns. Constrain this delay to ensure that the transmitter has sufficient time to complete the previous transmission before a new byte is written.
+**Sequence Implementation Notes:** Create a `uart_tx_sequence` that sends data to the UART. This sequence should monitor the Status register after writing the data and check the bit 0. A separate `uart_status_monitor` can be created to sample and monitor the Status register independently from the transmission sequence. Use `uvm_do` to start the sequence. The sequence should have configuration options for number of bytes to transmit, data values, and inter-byte delay.
+
+
+🔹 Feature: Receiver buffer state indication in Status register (Bit 1)
+### Feature: Receiver buffer state indication in Status register (Bit 1)
+**Sub Feature:** N/A
+**Description:** Bit 1 of the Status register indicates the receiver buffer state. A '0' indicates the buffer is empty, and a '1' indicates the buffer contains a received byte.
+**Verification Goal:** Verify that bit 1 of the Status register correctly reflects the receiver buffer's occupancy status.
+**UVM Components Involved:** test, env, rx_agent, monitor, scoreboard, sequencer, sequence
+**Pass/Fail Criteria:** The Status register's bit 1 should transition from '0' to '1' when a valid byte is received, and from '1' to '0' when the data is read from the Wishbone bus.
+**Test Type:** Directed, Constrained Random
+**Coverage Method:** Functional, Covergroups
+**Link to Coverage:** uart_coverage.ucdb - rx_status_bit_cg
+**Target Register and Justification:** Status register. Reading this register allows verification of the Rx buffer status flag.
+**Test Case Range (Min / Mid / Max):**
+* Min: Send 1 byte, read status, read data.
+* Mid: Send 5 bytes, read status after each, read all data.
+* Max: Send a long stream of bytes, enough to almost fill the buffer (if there was more defined), read status at various points, read all data.
+**Testcase Design:** "Test designs will transmit data via RxD_PAD_I, then read the status register and finally read the received data on WB_DAT_O to check if the register is working correctly."
+**Testcase Steps:**
+1. Reset the DUT.
+2. Configure the RX baud rate.
+3. Apply a stimulus on RxD_PAD_I to send a byte.
+4. Read the Status register.
+5. Verify that bit 1 of the Status register is '1'.
+6. Read the data from WB_DAT_O.
+7. Read the Status register again.
+8. Verify that bit 1 of the Status register is '0'.
+**Testcase Inputs:** Serial data on RxD_PAD_I
+**Testcase Outputs:** Status register bit 1, Data on WB_DAT_O
+**Randomization Constraints and Rationale:** Data values to be transmitted via RxD_PAD_I should be randomized across the full 8-bit range to cover all possible data combinations. Delays between sending data bytes can be randomized to simulate different traffic patterns.
+**Sequence Implementation Notes:** The UVM sequence will:
+1. Drive the RxD_PAD_I signal to send serial data.
+2. Issue a Wishbone read transaction to the Status register.
+3. Issue a Wishbone read transaction to the data output register.
+4. The sequence will include methods to check that the status register is updated correctly.
+
+
+🔹 Feature: Transmitter serialization of data on WB_DAT_I to TxD_PAD_O
+### Feature: Transmitter Serialization
+**Sub Feature:** Basic data transmission from WB_DAT_I to TxD_PAD_O.
+**Description:** The UART core serializes data received on the Wishbone interface (WB_DAT_I) and transmits it on the TxD_PAD_O output pin.
+**Verification Goal:** Verify that the data written to WB_DAT_I is correctly serialized and transmitted on TxD_PAD_O at the configured baud rate, without errors.
+**UVM Components Involved:** test, env, uart_tx_agent, uart_rx_agent, wb_agent, uart_tx_sequence, wb_driver, wb_monitor, tx_monitor, scoreboard, coverage.
+**Pass/Fail Criteria:** The data received by a virtual UART receiver connected to TxD_PAD_O matches the data written to WB_DAT_I. The IntTx_O signal transitions as expected, indicating when the transmitter is ready for the next byte.
+**Test Type:** Constrained Random.
+**Coverage Method:** Functional, Covergroups.
+**Link to Coverage:** uart_tx_cg.sv
+**Target Register and Justification:** None. The MiniUART spec states no registers are accessible to the user, all operation is through memory mapped wishbone interface.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Transmit a single byte.
+*   Mid: Transmit a sequence of 16 different bytes.
+*   Max: Transmit a long stream of 256 unique bytes to check for consistent performance.
+**Testcase Design:** "The testcase will write data to WB_DAT_I and observe TxD_PAD_O. The baud rate and data can be randomized."
+**Testcase Steps:**
+1.  Configure the environment.
+2.  Write a byte to WB_DAT_I.
+3.  Monitor TxD_PAD_O and IntTx_O.
+4.  Compare the received data on a virtual receiver model with the data written to WB_DAT_I.
+5.  Repeat steps 2-4 for multiple bytes.
+**Testcase Inputs:** Random byte values for WB_DAT_I.
+**Testcase Outputs:** Serialized data on TxD_PAD_O, IntTx_O assertion.
+**Randomization Constraints and Rationale:** Baud rate divisor needs to be within the valid range specified by the BRDIVISOR parameter. Data should be random to cover all possible byte values.
+**Sequence Implementation Notes:** The sequence will drive WB_DAT_I with random data and monitor the IntTx_O signal to ensure proper handshaking. The sequence should be parameterized to allow for different data lengths and baud rates. The tx_monitor will sample and deserialize TxD_PAD_O and create a transaction which is passed to the scoreboard.
+
+
+========================
+📑 PDF Coverage Map
+========================
+
+[Chunk #8] Covered by: Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O), Transmit Interrupt (IntTx_O), Receive Interrupt (IntRx_O), Baudrate clock (BR_CLK_I), Serial input signal (RxD_PAD_I), Status register functionality (address 1, read-only), Transmitter buffer state indication in Status register (Bit 0), Receiver buffer state indication in Status register (Bit 1), Receiver deserialization of data from RxD_PAD_I to WB_DAT_O, IntTx_O assertion/de-assertion based on transmitter buffer state, IntRx_O assertion/de-assertion based on receiver buffer state, Wishbone compatibility (8-bit), No wait states (WB_CYC_I not used), Initialization state (ready to use upon power on), Asynchronous reset (WB_RST_I) aborts transmit/receive and sets idle state, Baudrate calculation: Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4, Transmitter buffer state = IntTx_O pin in Status register (Bit 0), Receiver buffer state = IntRx_O pin in Status register (Bit 1), Status register reset value (XXXXXX01b), WB_RST_I aborts any pending transmit / receive
+t bus WB_DAT_O. As soon as the byte is read, IntRx_O is negated.
+Wishbone bus
+The core is 8 bit wishbone compatible. It doesn’t use the WB_CYC_I pin as it will never
+insert wait states.
+Initialization
+The core doesn’t need to be reset, as it is ready to use upon power on.
+However, a synchronous assertion of WB_RST_I will abort any pending transmit /
+receive and will set the core in idle state.
+Baudrate divisor
+A generic VHDL parameter allow the user to introduce a divisor between BR_CLK_I
+clock 
+
+[Chunk #11] Covered by: Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O), Serial output signal (TxD_PAD_O), Wishbone compatibility (8-bit), No wait states (WB_CYC_I not used), Initialization state (ready to use upon power on), Baudrate divisor (BRDIVISOR) functionality, Baudrate calculation: Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4, Baudrate tolerance (receiver accepts variations), Minimum Baudrate Frequency (Nominal Baudrate - 2.60%), Maximum Baudrate Frequency (Nominal Baudrate + 5.90%), Minimum Baudrate Period (Nominal period -5.90%), Maximum Baudrate Period (Nominal period +2.60%)
+32
+14400
+24
+19200
+16
+28800
+8
+57600
+4
+115200
+2
+230400
+1
+460800
+BR_CLK_I at 1.8432MHz
+Start
+Bit 0
+Bit 1
+Bit 2
+Bit 3
+Bit 4
++2.6%
+Bit 6
+Bit 7
+Stop
+Byte
+0x42
+-5.9%
+Bit 5
+Nominal expected
+baudrate
+Max period for the
+bitstream
+Min period for the
+bitstream
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+8 of 8
+6
+Architecture
+The block diagram of the core is given:
+WISHBONE
+Bus
+interface
+WISHBONE
+SIGNALS
+Transmitter
+Receiver
+RxD_PAD_I
+TxD_PAD_O
+%4
+BR_CLK_I
+IntTx_O
+IntRx_O
+Baudra
+
+[Chunk #3] Covered by: Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O), Baudrate clock (BR_CLK_I), Serial output signal (TxD_PAD_O), Serial input signal (RxD_PAD_I), Transmit buffer functionality (address 0, write-only), Transmitter buffer state indication in Status register (Bit 0), Transmitter serialization of data on WB_DAT_I to TxD_PAD_O, Wishbone compatibility (8-bit), No wait states (WB_CYC_I not used), Baudrate divisor (BRDIVISOR) functionality, Baudrate calculation: Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4, Baudrate tolerance (receiver accepts variations), Maximum Baudrate Frequency (Nominal Baudrate + 5.90%), Maximum Baudrate Period (Nominal period +2.60%), Transmitter buffer state = IntTx_O pin in Status register (Bit 0), Receiver buffer state = IntRx_O pin in Status register (Bit 1), Status register reset value (XXXXXX01b), WB_RST_I aborts any pending transmit / receive
+tion
+• Baudrate divisor from 1 to 65536 (generic parameter set at integration time)
+Does not support:
+• FIFO input/output
+• Control handshaking
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+2 of 2
+2
+IO ports
+2.1 WISHBONE interface signals
+Port
+Width
+Direction
+Description
+WB_CLK_I
+1
+Input
+Block’s clock input
+WB_RST_I
+1
+Input
+Asynchronous Reset
+WB_ADDR_I
+2
+Input
+Used for register selection
+WB_DAT_I
+8
+Input
+Data input
+WB_DAT_O
+8
+Output
+Data output
+WB_WE_I
+1
+Input
+Write o
+
+[Chunk #2] Covered by: Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O), Wishbone compatibility (8-bit)
+ custom
+electronic.
+It was built in the perspective to be very small, but efficient. It had to fit in a small FPGA.
+It is not suited to interface a modem as there is no control handshaking (CTS/RTS).
+It integrate two separate clocks, one for wishbone bus, the other for bitstream generation.
+This has the advantage to let the user bring his own desired frequency for the baudrate.
+Support:
+• WISHBONE interface in 8-bit data bus
+• Two clock: one for wishbone interface, one for RS232 bitstream genera
+
+[Chunk #4] Covered by: Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O), Transmit Interrupt (IntTx_O), Receive Interrupt (IntRx_O), Serial output signal (TxD_PAD_O), Serial input signal (RxD_PAD_I), Receive buffer functionality (address 0, read-only), Transmit buffer functionality (address 0, write-only), Status register functionality (address 1, read-only), Receiver buffer state indication in Status register (Bit 1), Transmitter serialization of data on WB_DAT_I to TxD_PAD_O, Receiver deserialization of data from RxD_PAD_I to WB_DAT_O, IntTx_O assertion/de-assertion based on transmitter buffer state, IntRx_O assertion/de-assertion based on receiver buffer state, No wait states (WB_CYC_I not used), Transmitter buffer state = IntTx_O pin in Status register (Bit 0), Receiver buffer state = IntRx_O pin in Status register (Bit 1)
+r read cycle selection
+WB_STB_I
+1
+Input
+Specifies transfer cycle
+WB_ACK_O
+1
+Output
+Acknowledge of a transfer
+2.2 Other internal signals
+Port
+Width
+Direction
+Description
+IntTx_O
+1
+Output
+Transmit Interrupt
+IntRx_O
+1
+Output
+Receive Interrupt
+BR_CLK_I
+1
+Output
+Clock for serialisation/unserialisation
+2.3 External (off-chip) connections
+Port
+Width
+Direction
+Description
+TxD_PAD_O
+1
+Output
+The serial output signal
+RxD_PAD_I
+1
+Input
+The serial input signal
+OpenCores
+MiniUART core specifications
+10/09/02
+
+[Chunk #7] Covered by: Transmit Interrupt (IntTx_O), Receive Interrupt (IntRx_O), Serial output signal (TxD_PAD_O), Serial input signal (RxD_PAD_I), Receive buffer functionality (address 0, read-only), Transmit buffer functionality (address 0, write-only), Status register functionality (address 1, read-only), Transmitter buffer state indication in Status register (Bit 0), Receiver buffer state indication in Status register (Bit 1), Transmitter serialization of data on WB_DAT_I to TxD_PAD_O, Receiver deserialization of data from RxD_PAD_I to WB_DAT_O, IntTx_O assertion/de-assertion based on transmitter buffer state, IntRx_O assertion/de-assertion based on receiver buffer state, Asynchronous reset (WB_RST_I) aborts transmit/receive and sets idle state, Transmitter buffer state = IntTx_O pin in Status register (Bit 0), Receiver buffer state = IntRx_O pin in Status register (Bit 1), Status register reset value (XXXXXX01b), WB_RST_I aborts any pending transmit / receive
+peration is very basic :
+Upon a write to the data input bus WB_DAT_I, the core will automatically serialise and
+emit the byte on the TxD_PAD_O. It will hold IntTx_O low as long as it cannot accept
+an incoming byte. Therefore a rising edge on IntTx_O can trigger the interrupt line of a
+microcontroller to emit another byte.
+Upon reception of a bitstream on RxD_PAD_O, the core will unserialise the information
+and assert IntRx_O pin. This announce that the received byte can be read on the data
+outpu
+
+[Chunk #6] Covered by: Transmit Interrupt (IntTx_O), Receive Interrupt (IntRx_O), Receive buffer functionality (address 0, read-only), Transmit buffer functionality (address 0, write-only), Status register functionality (address 1, read-only), Transmitter buffer state indication in Status register (Bit 0), Receiver buffer state indication in Status register (Bit 1), IntTx_O assertion/de-assertion based on transmitter buffer state, IntRx_O assertion/de-assertion based on receiver buffer state, No wait states (WB_CYC_I not used), Initialization state (ready to use upon power on), Asynchronous reset (WB_RST_I) aborts transmit/receive and sets idle state, Transmitter buffer state = IntTx_O pin in Status register (Bit 0), Receiver buffer state = IntRx_O pin in Status register (Bit 1), Status register reset value (XXXXXX01b), WB_RST_I aborts any pending transmit / receive
+mitter busy
+Reserved
+2
+8
+Reserved
+3
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+5 of 5
+4.2 Status register
+Bit #
+Access
+Description
+0
+R
+Transmitter buffer state = IntTx_O pin
+‘0’ – Busy. Can’t accept incoming byte
+‘1’ – Accept a byte to transmit
+1
+R
+Receiver buffer state = IntRx_O pin
+‘0’ – Buffer empty
+‘1’ – Buffer contain a received byte
+Reset Value: XXXXXX01b
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+6 of 6
+5
+Operation
+The UART O
+
+[Chunk #1] Covered by: Transmit Interrupt (IntTx_O), Receive Interrupt (IntRx_O), Serial output signal (TxD_PAD_O), Serial input signal (RxD_PAD_I), Receive buffer functionality (address 0, read-only), Transmit buffer functionality (address 0, write-only), Status register functionality (address 1, read-only), Transmitter serialization of data on WB_DAT_I to TxD_PAD_O, IntTx_O assertion/de-assertion based on transmitter buffer state, Initialization state (ready to use upon power on), Asynchronous reset (WB_RST_I) aborts transmit/receive and sets idle state
+……
+1
+IO ports 
+………………………………………………
+2
+Clocks 
+………………………………………………
+3
+Registers 
+………………………………………………
+4
+Operation 
+………………………………………………
+6
+Architecture 
+………………………………………………
+8
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+1 of 1
+1
+Introduction
+This UART (Universal Asynchronous Receiver Transmitter) is designed to make an
+interface between a RS232 line and a wishbone bus, or a microcontroller, or an IP core.
+It works fine connected to the serial port of a PC for data exchange with
+
+[Chunk #10] Covered by: Baudrate clock (BR_CLK_I), Transmitter serialization of data on WB_DAT_I to TxD_PAD_O, Receiver deserialization of data from RxD_PAD_I to WB_DAT_O, Asynchronous reset (WB_RST_I) aborts transmit/receive and sets idle state, Baudrate divisor (BRDIVISOR) functionality, Baudrate calculation: Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4, Baudrate tolerance (receiver accepts variations), Minimum Baudrate Frequency (Nominal Baudrate - 2.60%), Maximum Baudrate Frequency (Nominal Baudrate + 5.90%), Minimum Baudrate Period (Nominal period -5.90%), Maximum Baudrate Period (Nominal period +2.60%), WB_RST_I aborts any pending transmit / receive
+lerance
+The receiver will accept a light variation between the expected baudrate and the effective
+bitstream baudrate that is:
+Min freq
+Nominal Baudrate -2.60%
+Max freq
+Nominal Baudrate +5.90%
+Equivalent in period :
+Min period
+Nominal period -5.90%
+Max period
+Nominal period +2.60%
+Going beyond this limits, the receiver will be unable to deserialise correctly.
+BRDIVISOR
+Baudrate
+2080
+1200
+1040
+2400
+520
+4800
+260
+9600
+130
+19200
+65
+38400
+BR_CLK_I at 10MHz
+BRDIVISOR
+Baudrate
+192
+2400
+96
+4800
+48
+9600
+
+
+[Chunk #5] Covered by: Baudrate clock (BR_CLK_I), Wishbone compatibility (8-bit), Minimum Baudrate Frequency (Nominal Baudrate - 2.60%), Maximum Baudrate Frequency (Nominal Baudrate + 5.90%), Minimum Baudrate Period (Nominal period -5.90%), Maximum Baudrate Period (Nominal period +2.60%), Status register reset value (XXXXXX01b)
+
+www.opencores.org
+Rev 0.1
+3 of 3
+3
+Clocks
+Clocks table:
+Rates (MHz)
+Name
+Source
+Max
+Min
+Resolut
+ion
+Remarks
+Description
+WB_CLK_I
+Wishbone
+bus
+None
+Wishbone clock
+BR_CLK_I
+User
+Limited by
+target host
+None
+Baudrate clock
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+4 of 4
+4
+Registers
+4.1 Registers list
+Name
+Address
+Width
+Access
+Description
+Receive buffer
+0
+8
+R
+Contain byte received
+Transmit buffer
+0
+8
+W
+Contain byte to transmit
+Status
+1
+8
+R
+Receive buffer full /
+Trans
+
+[Chunk #9] Covered by: Baudrate clock (BR_CLK_I), Receive buffer functionality (address 0, read-only), Transmitter buffer state indication in Status register (Bit 0), Receiver buffer state indication in Status register (Bit 1), Receiver deserialization of data from RxD_PAD_I to WB_DAT_O, IntRx_O assertion/de-assertion based on receiver buffer state, Baudrate divisor (BRDIVISOR) functionality, Baudrate calculation: Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4, Baudrate tolerance (receiver accepts variations), Minimum Baudrate Frequency (Nominal Baudrate - 2.60%), Maximum Baudrate Frequency (Nominal Baudrate + 5.90%), Minimum Baudrate Period (Nominal period -5.90%), Maximum Baudrate Period (Nominal period +2.60%)
+and the bitstream frequency. In addition, the core insert a 4 divisor for sampling
+purpose for the receiver.
+Thus:
+Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4
+Where BRDIVISOR is the generic parameter.
+To instanciate the component in a VHDL unit, write:
+U1 : MiniUART
+generic map (BRDIVISOR => 103)
+port map (clk, rst, adr, ...);
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+7 of 7
+for a division of 103.
+Below are given some divisor values for common baudrates:
+Baudrate to
+
+[Chunk #0] Covered by: Initialization state (ready to use upon power on), Baudrate tolerance (receiver accepts variations), Minimum Baudrate Frequency (Nominal Baudrate - 2.60%), Minimum Baudrate Period (Nominal period -5.90%)
+MiniUART IP Core
+Specification
+Author: Philippe Carton
+Philippe.carton2@libertysurf.fr
+Rev. 0.1
+September 10, 2002
+This page has been intentionally left blank
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+i
+Revision History
+Rev.
+Date
+Author
+Description
+0.1
+28/12/01
+Philippe Carton
+First Draft
+0.2
+5/3/02
+Philippe Carton
+Detailed Baudrate tolerance section
+OpenCores
+MiniUART core specifications
+10/09/02
+www.opencores.org
+Rev 0.1
+ii
+Contents
+Introduction
+…………………………………………
+
+[Chunk #12] Covered by: Baudrate divisor (BRDIVISOR) functionality
+te
+Divisor
+
+

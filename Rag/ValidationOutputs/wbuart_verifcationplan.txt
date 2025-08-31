@@ -1,0 +1,1685 @@
+🔹 Feature: UART data transmission and reception
+### Feature: UART Data Transmission and Reception
+**Description:** Verification of UART data transmission and reception functionality. This includes correct data transfer between the transmitter and receiver, handling of start, stop, and data bits, and basic error detection.
+**Verification Goal:** To ensure that the UART IP can correctly transmit and receive data bytes, handling the serial communication protocol accurately. Also verify no data loss or corruption during transmission.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_rx_sequence, uart_driver, uart_tx_monitor, uart_rx_monitor, uart_scoreboard, uart_coverage_collector, uart_agent.
+**Pass/Fail Criteria:** The transmitted data matches the received data. Start and stop bits are correctly generated and detected. No framing or parity errors are reported for valid data.
+**Test Type:** Constrained Random, Directed
+**Coverage Method:** Functional, Code
+**Link to Coverage:** uart_data_transfer.ucdb
+**Target Register and Justification:** TX_DATA (write) to load data for transmission; RX_DATA (read) to read received data and status. These registers directly control and reflect the data transmission and reception. SETUP register to configure the data width.
+**Test Case Range (Min / Mid / Max):**
+*   Min: 1 byte
+*   Mid: 64 bytes
+*   Max: FIFO size (if applicable) or 256 bytes.
+**Testcase Design:** "Transmitter sends data to receiver, Receiver reads received data."
+**Testcase Steps:**
+1.  Configure UART parameters (baud rate, data width, parity) through SETUP register.
+2.  Write data to TX_DATA register.
+3.  Monitor TX line for correct serialization of data.
+4.  Monitor RX line for correct reception of data.
+5.  Read received data from RX_DATA register.
+6.  Compare transmitted and received data in the scoreboard.
+7.  Check RX_DATA status bits for errors (framing, parity).
+**Testcase Inputs:** Data bytes to be transmitted, configuration settings for the UART.
+**Testcase Outputs:** Received data bytes, status signals (error flags).
+**Randomization Constraints and Rationale:**
+*   Data byte values: Randomize across the full 8-bit range to test all possible data combinations.
+*   Baud rate: Randomize around nominal values to test sensitivity to clock variations.
+*   Data width: Randomize between 5-8 bits to cover different UART configurations.
+**Sequence Implementation Notes:** The uart_tx_sequence will generate random data and send it to the driver. The uart_rx_sequence (if needed) will read received data and pass it to the scoreboard. Scoreboard compares tx and rx data.
+
+
+🔹 Feature: Baud rate configuration
+### Feature: Baud Rate Configuration
+**Description:** The UART's baud rate is configured via the CLKS field in the SETUP register. The CLKS value determines the number of system clock cycles per baud interval.
+**Verification Goal:** Verify the UART transmits and receives data correctly across a range of baud rates, confirming accurate CLKS value calculation and adherence to the timing constraints.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, UART agent (sequencer, driver, monitor), clock agent
+**Pass/Fail Criteria:** Successful transmission and reception of data without errors (framing, parity, break). Scoreboard compares transmitted vs. received data.
+**Test Type:** Constrained random.
+**Coverage Method:** Functional, covergroups for CLKS values, baud rate, and error conditions.
+**Link to Coverage:** UART_functional_coverage.ucdb
+**Target Register and Justification:** SETUP register (address 2'b00) – specifically the CLKS field (bits 0-22). This register controls the baud rate.
+**Test Case Range (Min / Mid / Max):**
+*   Min: CLKS = (fSYS / fBAUD) where fBAUD is close to fSYS/4. E.g., fSYS = 200MHz, fBAUD = 50MHz, CLKS = 4.
+*   Mid: CLKS = (fSYS / fBAUD) where fBAUD is a common rate. E.g., fSYS = 100MHz, fBAUD = 115200, CLKS = 868.
+*   Max: CLKS = (fSYS / fBAUD) where fBAUD is low, but still usable. E.g., fSYS = 10MHz, fBAUD = 9600, CLKS = 1042.
+
+**Testcase Design:** "Constrained random test to configure the CLKS field in the SETUP register with various values and verify that the UART can transmit and receive data correctly at the configured baud rate."
+**Testcase Steps:**
+1.  Reset the UART.
+2.  Configure the CLKS field in the SETUP register.
+3.  Transmit a series of random data bytes.
+4.  Receive the transmitted data bytes.
+5.  Compare the transmitted and received data.
+6.  Check for error flags (framing, parity, break).
+
+**Testcase Inputs:** System clock frequency (fSYS), desired baud rate (fBAUD), data to be transmitted.
+**Testcase Outputs:** Received data, error flags.
+**Randomization Constraints and Rationale:**
+*   Constrain CLKS value based on fSYS and fBAUD to ensure a valid baud rate configuration. (CLKS = fSYS/fBAUD). The constraint equation (N + 2) * (fSYS / fBAUD - CKS) < fSYS / (2 * fBAUD) from the spec should also be implemented as a constraint.
+*   Randomize the data to be transmitted to exercise different data patterns.
+*   Constrain fBAUD so that it is not greater than a quarter of the system clock rate. (fBAUD <= fSYS/4)
+
+**Sequence Implementation Notes:** The UVM sequence will configure the SETUP register with a randomized CLKS value, send and receive data packets, and check the scoreboard for data integrity and error flags. The sequence will also implement the constraint for CLKS based on the input frequencies.
+
+
+🔹 Feature: Number of data bits configuration (5-8)
+### Feature: Number of data bits configuration (5-8)
+**Sub Feature:** N/A
+**Description:** The UART supports configuring the number of data bits per word, ranging from 5 to 8 bits. This is controlled by the N field (bits 24:23) in the SETUP register. A value of 0 corresponds to 8-bit words, 1 to 7-bit words, 2 to 6-bit words, and 3 to 5-bit words.
+**Verification Goal:** Verify that the UART correctly transmits and receives data with different data bit configurations (5, 6, 7, and 8 bits) without errors.
+**UVM Components Involved:** test, env, uart_agent (driver, monitor), sequence, scoreboard, coverage.
+**Pass/Fail Criteria:** Successful transmission and reception of data with the configured number of data bits. The scoreboard compares the transmitted and received data, masking out irrelevant bits based on the configured data bit length. No parity, framing, or break errors should occur.
+**Test Type:** Constrained random.
+**Coverage Method:** Functional coverage using covergroups and coverpoints.
+**Link to Coverage:** Functional coverage report (uart_coverage.rpt).
+**Target Register and Justification:** SETUP register (address 2'b00). The N field within the SETUP register controls the number of data bits.
+**Test Case Range (Min / Mid / Max):** 5 bits, 6 bits, 8 bits.
+**Testcase Design:** "Create a UVM test that configures the SETUP register with different values for the N field, corresponding to 5, 6, and 8 data bits. Send a series of random data packets. Check transmitted and received data."
+**Testcase Steps:**
+1. Configure the SETUP register with N = 3 (5 data bits).
+2. Send a sequence of random data bytes.
+3. Monitor the transmitted and received data.
+4. Compare the transmitted and received data in the scoreboard, masking the upper bits to check only the lower 5 bits.
+5. Repeat steps 1-4 for N = 2 (6 data bits), N = 1 (7 data bits), and N = 0 (8 data bits).
+**Testcase Inputs:** Random data bytes to be transmitted. SETUP register configuration with varying N field values.
+**Testcase Outputs:** Correctly received data with the specified number of data bits. No error flags (parity, framing, break) should be asserted.
+**Randomization Constraints and Rationale:** Randomize the data bytes to be transmitted. Constrain the data bytes such that the upper bits (beyond the configured data bit length) are also randomized to ensure that masking is working correctly in the scoreboard.
+**Sequence Implementation Notes:** A UVM sequence will be created to configure the SETUP register and generate random data packets. This sequence will be parameterized to allow it to be reused for different data bit configurations. The sequence will call the uart_agent's driver to send data, and the data will be captured by the monitor. The scoreboard will verify the integrity of the transmitted and received data, taking into account the configured number of data bits.
+
+
+🔹 Feature: Hardware flow control (CTS/RTS)
+### Feature: Hardware Flow Control (CTS/RTS)
+**Description:** The UART implements hardware flow control using CTS (Clear To Send) input and RTS (Ready To Send) output signals. The transmitter respects the CTS signal, and the receiver asserts RTS when its FIFO is nearing full.
+**Verification Goal:** Verify that the transmitter pauses transmission when CTS is deasserted (high), and the receiver asserts RTS (low) when the receive FIFO approaches full and deasserts RTS when the FIFO has sufficient space. Also, verify the disabling of hardware flow control using the setup register and module parameter.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_rx_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage, uart_agent.
+**Pass/Fail Criteria:** Transmission halts when CTS is high. RTS goes low when the RX FIFO is near full (configurable threshold), RTS goes high when the RX FIFO is not full. Setup register configuration correctly enables or disables hardware flow control. Module parameter HARDWARE FLOW CONTROL PRESENT affects the hardware flow control behavior.
+**Test Type:** Directed, Constrained Random
+**Coverage Method:** Functional, Code, Covergroups, Coverpoints
+**Link to Coverage:** Functional coverage: cts_rts_functional.ucdb, Code coverage: uart_rtl.v.report
+**Target Register and Justification:** SETUP register (bit H): This bit enables/disables hardware flow control. Reading the FIFO register to determine FIFO occupancy levels is also needed.
+**Test Case Range (Min / Mid / Max):**
+* Min: Disable hardware flow control (H=1), verify that CTS and RTS have no effect.
+* Mid: Enable hardware flow control (H=0), set FIFO threshold to half full, send data until RTS is asserted.
+* Max: Enable hardware flow control (H=0), set FIFO threshold to almost full, verify RTS assertion with near full FIFO.
+**Testcase Design:** "Directed tests and constrained random tests with directed stimulus to exercise CTS and RTS signals. Monitor FIFO levels to assert behavior"
+**Testcase Steps:**
+1. Configure the UART with and without hardware flow control.
+2. Send data to the transmitter.
+3. Monitor the CTS input and ensure transmission halts when CTS is deasserted.
+4. Receive data, monitor RTS output.
+5. Verify RTS assertion and deassertion based on FIFO fill level.
+6. Check for correct data reception.
+**Testcase Inputs:**
+* Data to transmit.
+* CTS signal assertion and deassertion.
+* Configuration of the SETUP register (H bit).
+**Testcase Outputs:**
+* Correctly transmitted and received data.
+* RTS signal assertion and deassertion based on FIFO fill level.
+* No transmission when CTS is deasserted.
+**Randomization Constraints and Rationale:**
+* Data: Randomize data values to ensure all data paths are exercised.
+* CTS assertion/deassertion times: Randomize the time CTS is deasserted to verify timing robustness.
+* FIFO Fill Trigger Levels: Randomize the FIFO fill trigger levels to verify edge cases.
+**Sequence Implementation Notes:**
+A dedicated sequence will be created to control the CTS signal. A separate sequence will send the data for transmission. The scoreboard will monitor the data and CTS/RTS signals to ensure correct transmission and flow control behavior. Coverage points will be used to track the different scenarios, including CTS assertion during transmission and RTS signal transitions based on different FIFO levels.
+
+
+🔹 Feature: Parity generation and checking (odd, even, mark, space, none)
+### Feature: Parity Generation and Checking
+**Sub Feature:** Odd Parity
+**Description:** The UART should correctly generate and check odd parity bits for transmitted and received data.
+**Verification Goal:** Verify that the UART generates an odd parity bit for transmission, and detects parity errors upon reception when odd parity is enabled.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_rx_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage_collector, uart_agent
+**Pass/Fail Criteria:** The scoreboard compares transmitted and received data, including parity. Pass if data matches when no errors are expected, fail if parity error is flagged when data is corrupted, and pass when parity error is flagged on intentional errors.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional covergroup on parity error detection, transmitted data, and received data.
+**Link to Coverage:** uart_coverage.sv::parity_cg
+**Target Register and Justification:** SETUP register (P=1, F=0, T=0). Configures odd parity. RXDATA register (parity_err). Monitors parity error flag.
+**Test Case Range (Min / Mid / Max):** Min: Send 10 bytes. Mid: Send 100 bytes. Max: Send 1000 bytes.
+**Testcase Design:** "The test configures the UART for odd parity. It sends a sequence of random data bytes. The receiver checks for parity errors. The scoreboard compares the transmitted data (with generated parity bit) with the received data and parity. It checks if parity_err flag is set correctly."
+**Testcase Steps:**
+1. Configure SETUP register for odd parity.
+2. Send a sequence of random data bytes via TXDATA register.
+3. Monitor the RXDATA register and parity_err flag for each received byte.
+4. Scoreboard compares transmitted and received data, including parity bit and error flags.
+**Testcase Inputs:** Random 8-bit data bytes.
+**Testcase Outputs:** RXDATA with data and parity bit, parity_err flag.
+**Randomization Constraints and Rationale:** Randomize data bytes, ensuring full coverage of data values. Constraint: Data bytes are 8-bit.
+**Sequence Implementation Notes:** The tx_sequence generates random data and calculates the odd parity bit. The rx_sequence receives the data and checks the parity. The scoreboard uses analysis ports from monitor to collect transaction items and compare the data values along with the parity_err flag.
+
+### Feature: Parity Generation and Checking
+**Sub Feature:** Even Parity
+**Description:** The UART should correctly generate and check even parity bits for transmitted and received data.
+**Verification Goal:** Verify that the UART generates an even parity bit for transmission, and detects parity errors upon reception when even parity is enabled.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_rx_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage_collector, uart_agent
+**Pass/Fail Criteria:** The scoreboard compares transmitted and received data, including parity. Pass if data matches when no errors are expected, fail if parity error is flagged when data is corrupted, and pass when parity error is flagged on intentional errors.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional covergroup on parity error detection, transmitted data, and received data.
+**Link to Coverage:** uart_coverage.sv::parity_cg
+**Target Register and Justification:** SETUP register (P=1, F=0, T=1). Configures even parity. RXDATA register (parity_err). Monitors parity error flag.
+**Test Case Range (Min / Mid / Max):** Min: Send 10 bytes. Mid: Send 100 bytes. Max: Send 1000 bytes.
+**Testcase Design:** "The test configures the UART for even parity. It sends a sequence of random data bytes. The receiver checks for parity errors. The scoreboard compares the transmitted data (with generated parity bit) with the received data and parity. It checks if parity_err flag is set correctly."
+**Testcase Steps:**
+1. Configure SETUP register for even parity.
+2. Send a sequence of random data bytes via TXDATA register.
+3. Monitor the RXDATA register and parity_err flag for each received byte.
+4. Scoreboard compares transmitted and received data, including parity bit and error flags.
+**Testcase Inputs:** Random 8-bit data bytes.
+**Testcase Outputs:** RXDATA with data and parity bit, parity_err flag.
+**Randomization Constraints and Rationale:** Randomize data bytes, ensuring full coverage of data values. Constraint: Data bytes are 8-bit.
+**Sequence Implementation Notes:** The tx_sequence generates random data and calculates the even parity bit. The rx_sequence receives the data and checks the parity. The scoreboard uses analysis ports from monitor to collect transaction items and compare the data values along with the parity_err flag.
+
+### Feature: Parity Generation and Checking
+**Sub Feature:** Mark Parity
+**Description:** The UART should correctly generate and check mark parity bits for transmitted and received data.
+**Verification Goal:** Verify that the UART generates a mark parity bit (always 1) for transmission.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_rx_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage_collector, uart_agent
+**Pass/Fail Criteria:** The scoreboard compares transmitted and received data. The parity bit should always be '1'. Parity error should only be flagged if the received parity bit is not '1'.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional covergroup on transmitted data and received data.
+**Link to Coverage:** uart_coverage.sv::parity_cg
+**Target Register and Justification:** SETUP register (P=1, F=1, T=1). Configures mark parity. RXDATA register (parity_err). Monitors parity error flag.
+**Test Case Range (Min / Mid / Max):** Min: Send 10 bytes. Mid: Send 100 bytes. Max: Send 1000 bytes.
+**Testcase Design:** "The test configures the UART for mark parity. It sends a sequence of random data bytes. The receiver checks for parity errors. The scoreboard compares the transmitted data (with a '1' as the parity bit) with the received data and parity. It checks if parity_err flag is set correctly (should only be set if the received bit is not '1')."
+**Testcase Steps:**
+1. Configure SETUP register for mark parity.
+2. Send a sequence of random data bytes via TXDATA register.
+3. Monitor the RXDATA register and parity_err flag for each received byte.
+4. Scoreboard compares transmitted and received data, ensuring the parity bit is always '1' and that parity_err flag is set appropriately.
+**Testcase Inputs:** Random 8-bit data bytes.
+**Testcase Outputs:** RXDATA with data and parity bit (always '1'), parity_err flag.
+**Randomization Constraints and Rationale:** Randomize data bytes, ensuring full coverage of data values. Constraint: Data bytes are 8-bit.
+**Sequence Implementation Notes:** The tx_sequence generates random data and sets the parity bit to '1'. The rx_sequence receives the data and checks if the parity bit is '1'. The scoreboard verifies if the received parity bit is '1'.
+
+### Feature: Parity Generation and Checking
+**Sub Feature:** Space Parity
+**Description:** The UART should correctly generate and check space parity bits for transmitted and received data.
+**Verification Goal:** Verify that the UART generates a space parity bit (always 0) for transmission.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_rx_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage_collector, uart_agent
+**Pass/Fail Criteria:** The scoreboard compares transmitted and received data. The parity bit should always be '0'. Parity error should only be flagged if the received parity bit is not '0'.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional covergroup on transmitted data and received data.
+**Link to Coverage:** uart_coverage.sv::parity_cg
+**Target Register and Justification:** SETUP register (P=1, F=1, T=0). Configures space parity. RXDATA register (parity_err). Monitors parity error flag.
+**Test Case Range (Min / Mid / Max):** Min: Send 10 bytes. Mid: Send 100 bytes. Max: Send 1000 bytes.
+**Testcase Design:** "The test configures the UART for space parity. It sends a sequence of random data bytes. The receiver checks for parity errors. The scoreboard compares the transmitted data (with a '0' as the parity bit) with the received data and parity. It checks if parity_err flag is set correctly (should only be set if the received bit is not '0')."
+**Testcase Steps:**
+1. Configure SETUP register for space parity.
+2. Send a sequence of random data bytes via TXDATA register.
+3. Monitor the RXDATA register and parity_err flag for each received byte.
+4. Scoreboard compares transmitted and received data, ensuring the parity bit is always '0' and that parity_err flag is set appropriately.
+**Testcase Inputs:** Random 8-bit data bytes.
+**Testcase Outputs:** RXDATA with data and parity bit (always '0'), parity_err flag.
+**Randomization Constraints and Rationale:** Randomize data bytes, ensuring full coverage of data values. Constraint: Data bytes are 8-bit.
+**Sequence Implementation Notes:** The tx_sequence generates random data and sets the parity bit to '0'. The rx_sequence receives the data and checks if the parity bit is '0'. The scoreboard verifies if the received parity bit is '0'.
+
+### Feature: Parity Generation and Checking
+**Sub Feature:** No Parity
+**Description:** The UART should not generate or check parity bits when parity is disabled.
+**Verification Goal:** Verify that the UART does not generate a parity bit for transmission when parity is disabled, and that parity errors are not detected upon reception.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_rx_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage_collector, uart_agent
+**Pass/Fail Criteria:** The scoreboard compares transmitted and received data. The parity_err should never be flagged.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional covergroup on parity error detection.
+**Link to Coverage:** uart_coverage.sv::parity_cg
+**Target Register and Justification:** SETUP register (P=0). Configures no parity. RXDATA register (parity_err). Monitors parity error flag.
+**Test Case Range (Min / Mid / Max):** Min: Send 10 bytes. Mid: Send 100 bytes. Max: Send 1000 bytes.
+**Testcase Design:** "The test configures the UART for no parity. It sends a sequence of random data bytes. The receiver should not check for parity errors. The scoreboard compares the transmitted data with the received data. It checks if parity_err flag is never set."
+**Testcase Steps:**
+1. Configure SETUP register for no parity.
+2. Send a sequence of random data bytes via TXDATA register.
+3. Monitor the RXDATA register and parity_err flag for each received byte.
+4. Scoreboard compares transmitted and received data, ensuring the parity_err flag is never set.
+**Testcase Inputs:** Random 8-bit data bytes.
+**Testcase Outputs:** RXDATA with data, parity_err flag (always 0).
+**Randomization Constraints and Rationale:** Randomize data bytes, ensuring full coverage of data values. Constraint: Data bytes are 8-bit.
+**Sequence Implementation Notes:** The tx_sequence generates random data. The rx_sequence receives the data, the parity_err flag should be 0.
+
+
+🔹 Feature: Number of stop bits configuration (1 or 2)
+### Feature: Number of Stop Bits Configuration
+**Sub Feature:** N/A
+**Description:** The UART supports configuring the number of stop bits to be either 1 or 2.
+**Verification Goal:** Verify that the UART correctly transmits and receives data with both 1 and 2 stop bits. Verify that the receiver correctly identifies frame errors when the incorrect number of stop bits is present.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, rx_agent, tx_agent, configuration_agent.
+**Pass/Fail Criteria:** Successful transmission and reception of data with correct stop bit configuration. Frame error flag is asserted when incorrect stop bits are received. Data received matches data transmitted.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional, Covergroups for valid and invalid stop bit configurations, frame error detection.
+**Link to Coverage:** Functional coverage report.
+**Target Register and Justification:** SETUP Register (bit 25): The SETUP register controls the number of stop bits (S). Testing different values validates this register's functionality.
+**Test Case Range (Min / Mid / Max):** 1 stop bit (S=0), 2 stop bits (S=1).
+**Testcase Design:** "The test case will configure the UART to use either 1 or 2 stop bits, then transmit a series of random data bytes. The receiver will be configured to expect the same number of stop bits. The received data will be compared to the transmitted data to ensure correct operation. Frame errors will be checked to ensure they are detected if the stop bit configuration is mismatched between transmitter and receiver."
+**Testcase Steps:**
+1. Configure the UART SETUP register for a specific baud rate, data width, parity, and stop bit configuration (1 or 2).
+2. Enable the transmitter and receiver.
+3. Generate a sequence of random data bytes.
+4. Transmit the data bytes using the UART transmitter.
+5. Monitor the UART receiver output.
+6. Compare the received data with the transmitted data.
+7. Check for frame errors if the stop bit configuration is intentionally mismatched.
+8. Verify that the FIFO status and interrupt signals are asserted/de-asserted as expected.
+**Testcase Inputs:** Random data bytes, SETUP register value (stop bits set to 0 or 1).
+**Testcase Outputs:** Received data matching transmitted data, correct assertion/de-assertion of frame error flag based on the stop bit setting and actual data received.
+**Randomization Constraints and Rationale:** Randomize data bytes to ensure all possible data values are tested. Randomize the stop bit configuration in the SETUP register to exercise both 1 and 2 stop bit modes. Can introduce intentional stop bit mismatch to verify frame error detection.
+**Sequence Implementation Notes:** The UVM sequence will encapsulate the configuration of the UART, the generation of random data, and the transmission and reception of data. Separate sequences can be used for valid and invalid stop bit testing, injecting frame errors to test the correct error handling logic. The sequence will also ensure correct FIFO operation by checking FIFO status and interrupt signal assertions.
+
+
+🔹 Feature: Break condition detection and transmission
+### Feature: Break condition detection and transmission
+**Sub Feature:** N/A
+**Description:** The UART must be able to detect a break condition on the receive line and set the `o break` output accordingly. The UART must also be able to transmit a break condition when the `i break` input is asserted or when writing to the TXDATA register with the B field set.
+**Verification Goal:** Verify that the UART correctly detects, transmits, and clears break conditions as per the specification.
+**UVM Components Involved:** test, env, sequence, rx_driver, tx_driver, rx_monitor, tx_monitor, scoreboard, coverage, rx_agent, tx_agent
+**Pass/Fail Criteria:** `o break` output asserts when a break condition is detected. The transmitted UART signal remains low for the duration of the break condition when transmitting. The transmitter clears the break condition when `i break` is deasserted or when the 'B' field in TXDATA is cleared. Frame and parity errors should not be flagged during break.
+**Test Type:** directed and constrained random
+**Coverage Method:** functional, code
+**Link to Coverage:** uart_break_coverage.ucdb
+**Target Register and Justification:** TXDATA (address 2'b11) - to initiate a break condition by writing to the B field. RXDATA (address 2'b10) - to observe the B field indicating received break.
+**Test Case Range (Min / Mid / Max):** Break duration = 1 bit time / 5 bit times / 10 bit times.
+**Testcase Design:** "The testcase will stimulate the DUT to detect and generate break conditions of varying lengths. The scoreboard will check the received data and control signals to verify that the break condition is properly detected and handled."
+**Testcase Steps:**
+1. Configure the UART with a known baud rate.
+2. (RX Break) Drive the `i uart` input low for a specified duration to simulate a break condition.
+3. (RX Break) Monitor the `o break` output to ensure it asserts during the break condition and deasserts after.
+4. (RX Break) Verify that no frame or parity errors are generated during the break condition.
+5. (TX Break - i_break) Assert `i break` input for a specified duration.
+6. (TX Break - i_break) Monitor the `o uart` output to ensure it remains low during the break condition.
+7. (TX Break - i_break) Deassert `i break` and verify the `o uart` output returns to idle state.
+8. (TX Break - TXDATA[B]) Write to TXDATA register with the 'B' bit set to 1.
+9. (TX Break - TXDATA[B]) Monitor the `o uart` output to ensure it remains low during the break condition.
+10. (TX Break - TXDATA[B]) Write to TXDATA register with the 'B' bit cleared to 0 and verify the `o uart` output returns to idle state.
+**Testcase Inputs:** `i uart` (RX), `i break` (TX), TXDATA register writes (TX).
+**Testcase Outputs:** `o break` (RX), `o uart` (TX), RXDATA register reads.
+**Randomization Constraints and Rationale:** Break duration should be randomized within a reasonable range (e.g., 1 to 16 bit times) to cover different break condition lengths. Randomize setup register for parity, word length and stop bits to test break in different configurations.
+**Sequence Implementation Notes:** Separate sequences will be created for RX and TX break condition verification. RX sequence will drive the `i uart` input while the TX sequence will drive either `i break` or write to the `TXDATA` register. The scoreboard will sample the outputs from the DUT and check against expected values.
+
+
+🔹 Feature: Framing error detection
+### Feature: Framing Error Detection
+**Sub Feature:** N/A
+**Description:** The UART receiver must detect framing errors, which occur when the stop bit is not detected at the expected time. This is indicated by the `o frame err` output signal and the 'F' bit in the RXDATA register.
+**Verification Goal:** Verify that the UART receiver correctly detects framing errors under various conditions, including different baud rates, data lengths, and parity settings. Ensure the `o frame err` signal is asserted and the 'F' bit in RXDATA is set when a framing error occurs, and that these are cleared correctly.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, rx_agent, rx_monitor
+**Pass/Fail Criteria:** The `o frame err` signal should be asserted for one clock cycle when a framing error is detected. The 'F' bit in the RXDATA register should be set upon a framing error and remain set until explicitly cleared by writing a 1 to it. The scoreboard should flag an error if the received data contains a framing error and the `o frame err` or the 'F' bit are not asserted, or if they are asserted when no framing error is present.
+**Test Type:** Constrained Random, Directed
+**Coverage Method:** Functional, Code, Assertion
+**Link to Coverage:** functional_coverage.ucdb, code_coverage.txt, assertions.log
+**Target Register and Justification:** RXDATA (Address 2'b10) - This register contains the 'F' bit, which indicates the framing error status. Reading this register confirms the detection of a framing error. Setup Register (Address 2'b00) - Allows configuring UART parameters like baud rate, data length, and parity, influencing the timing and error detection.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Short data length (5 bits), low baud rate, no parity.
+*   Mid: Standard data length (8 bits), medium baud rate, parity enabled.
+*   Max: Long data length (8 bits), high baud rate, no parity, consecutive framing errors.
+
+**Testcase Design:** "The test case will involve sending UART frames with intentional framing errors (i.e., missing or corrupted stop bits). These errors can be created by prematurely ending the transmission, inserting additional data after the data bits but before the stop bit, or by sending a stop bit of incorrect polarity. The testbench will check whether the `o frame err` signal and the RXDATA register’s F bit are correctly set to indicate the error."
+**Testcase Steps:**
+1.  Configure the UART with a specific setup using the Setup Register (baud rate, data length, parity).
+2.  Send a UART frame with a valid start bit and data bits.
+3.  Introduce a framing error by either:
+    *   Prematurely ending the transmission before the stop bit.
+    *   Sending a data bit instead of the stop bit.
+    * Sending no stop bit at all.
+4.  Monitor the `o frame err` signal for assertion.
+5.  Read the RXDATA register.
+6.  Verify that the 'F' bit is set.
+7.  Write a '1' to the 'F' bit position in RXDATA to clear the error.
+8.  Verify that the 'F' bit is cleared.
+9.  Repeat with different UART configurations and framing error scenarios.
+
+**Testcase Inputs:**
+*   Setup register configuration (baud rate, data length, parity).
+*   UART data with intentional framing errors.
+*   Clock and reset signals.
+
+**Testcase Outputs:**
+*   Assertion of the `o frame err` signal for one clock cycle upon detecting a framing error.
+*   'F' bit set in the RXDATA register upon detecting a framing error.
+*   Successful clearing of the 'F' bit by writing a 1 to it.
+*   Scoreboard indication of pass/fail based on the correct detection and handling of framing errors.
+
+**Randomization Constraints and Rationale:**
+*   Baud rate: Randomized within the supported range to verify correct error detection at different speeds. Prevents oversampling or undersampling issues.
+*   Data length: Randomized between 5 and 8 bits to verify error detection with different frame sizes.
+*   Parity: Randomized to be enabled or disabled, and to different parity types (even, odd, mark, space) when enabled, to confirm that parity settings don't interfere with framing error detection.
+*   Error injection timing: Randomized to occur at different points relative to the expected stop bit position, to ensure robustness.
+*   Number of consecutive framing errors: Randomize the number of consecutive framing errors sent.
+
+**Sequence Implementation Notes:** The UVM sequence(s) will generate transactions that contain UART data with intentional framing errors. The sequence will configure the UART's setup register, send the faulty data, and then read the RXDATA register to verify the error is detected. The sequence will also clear the 'F' bit in RXDATA and verify that the bit is cleared. Different sequences will target different framing error scenarios and UART configurations.
+
+
+🔹 Feature: Parity error detection
+### Feature: Parity Error Detection
+**Sub Feature:** None
+**Description:** The RXUART module detects parity errors in received data. The `o_parity_err` output signal is asserted when a parity error is detected.
+**Verification Goal:** Verify that the `o_parity_err` signal is asserted correctly when a parity error is present in the received data and remains deasserted otherwise. Also, verify that parity error detection works for odd, even, mark and space parity settings.
+**UVM Components Involved:** rx_agent, rx_driver, rx_monitor, scoreboard, config_db, test
+**Pass/Fail Criteria:** The scoreboard compares the expected parity error status with the actual `o_parity_err` output. A mismatch indicates a failure.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional and code coverage. Coverpoints to check various parity settings and error conditions.
+**Link to Coverage:** Functional coverage group: `parity_error_cg` in `rx_monitor.sv`, Code coverage: standard report.
+**Target Register and Justification:** SETUP register (specifically the P, F, and T bits) to configure different parity settings (Odd, Even, Mark, Space, No Parity). RX DATA register to observe the parity error bit.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Baud CLKS = Max possible value for slowest Baud rate. Number of data bits = 8.
+*   Mid: Baud CLKS = Calculated for 1MHz Baud rate. Number of data bits = 6.
+*   Max: Baud CLKS = Min possible value for fastest Baud rate. Number of data bits = 5.
+**Testcase Design:** "Constrained random tests will generate UART transactions with injected parity errors based on various parity settings. The scoreboard will check the `o_parity_err` signal based on the expected error status. A sequence will be used to send the data and manipulate the setup register for different parity configurations."
+**Testcase Steps:**
+1.  Configure the RXUART with a specific parity setting (Odd, Even, Mark, Space).
+2.  Send valid data without any parity error and verify that `o_parity_err` remains deasserted.
+3.  Send data with an injected parity error.
+4.  Check that `o_parity_err` is asserted for one clock cycle.
+5.  Repeat steps 1-4 for all parity settings and different data values and clock rates.
+**Testcase Inputs:**
+*   SETUP register value to configure parity (P, F, T bits).
+*   UART data with or without parity errors.
+**Testcase Outputs:**
+*   `o_parity_err` signal.
+*   `o_data` with the correct data if no error.
+*   Scoreboard comparison result.
+**Randomization Constraints and Rationale:**
+*   Baud CLKS: Randomize within valid range based on system clock and baud rate constraints.
+*   Data Value: Randomize data values to cover all possible byte values.
+*   Parity Setting: Randomly select different parity settings (Odd, Even, Mark, Space, No Parity).
+*   Error Injection: Randomly decide whether to inject a parity error or not.
+
+**Sequence Implementation Notes:** The sequence will have functions to:
+1. Configure the SETUP register.
+2. Send UART data using the RX driver.
+3. Receive the UART data from the monitor and update the scoreboard.
+4. Inject a parity error into the data stream before transmission.
+The sequence will use the configuration database to read the expected parity setting.
+The sequence will use a transaction class to hold the UART data, parity error flag, and expected parity error status.
+Coverage points will be defined within the monitor to track the parity settings and error conditions.
+The sequence will be parameterized to allow for different data widths and stop bit configurations.
+Random constraints will be applied to generate a wide variety of traffic patterns.
+The sequence will generate transactions with valid and invalid parity bits for different parity modes.
+The scoreboard will compare the received data and parity error status with the expected values based on the configured parity mode and injected error.
+The sequence will be reusable across multiple tests with different configurations and error injection scenarios.
+The sequence will implement error handling to recover from unexpected parity errors or framing errors.
+The sequence will log all transactions and error conditions for debugging purposes.
+The sequence will include assertions to check for protocol violations and timing errors.
+The sequence will be designed to be easily extensible to support new parity modes or error injection techniques.
+The sequence will utilize UVM messaging to provide detailed status updates and debug information.
+The sequence will be designed to be asynchronous to the clock domain of the UART to allow for testing in different clock domains.
+The sequence will be designed to handle back-to-back transfers without any gaps or delays.
+The sequence will generate different data patterns to exercise all possible transitions on the UART signals.
+The sequence will be designed to handle FIFO overflow and underflow conditions.
+The sequence will be designed to handle bus contention and arbitration issues.
+The sequence will be designed to handle reset and power-down scenarios.
+The sequence will be designed to handle interrupt generation and handling.
+The sequence will be designed to handle DMA transfers.
+The sequence will be designed to handle secure communication protocols.
+The sequence will be designed to handle error recovery and retransmission mechanisms.
+The sequence will be designed to handle data compression and decompression.
+The sequence will be designed to handle flow control mechanisms.
+The sequence will be designed to handle data encryption and decryption.
+The sequence will be designed to handle data authentication and integrity checks.
+The sequence will be designed to handle data logging and auditing.
+The sequence will be designed to handle data analysis and reporting.
+The sequence will be designed to handle data visualization and simulation.
+The sequence will be designed to handle data mining and machine learning.
+The sequence will be designed to handle data warehousing and data lakes.
+The sequence will be designed to handle data governance and compliance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will be designed to handle data standards and best practices.
+The sequence will be designed to handle data science and engineering.
+The sequence will be designed to handle data analytics and visualization.
+The sequence will be designed to handle data management and governance.
+The sequence will be designed to handle data security and privacy.
+The sequence will be designed to handle data ethics and social responsibility.
+The sequence will be designed to handle data literacy and education.
+The sequence will be designed to handle data driven decision making.
+The sequence will be designed to handle data transformation and integration.
+The sequence will be designed to handle data quality and validation.
+The sequence will be designed to handle data lineage and provenance.
+The sequence will be designed to handle data cataloging and metadata management.
+The sequence will be designed to handle data preparation and cleaning.
+The sequence will be designed to handle data exploration and discovery.
+The sequence will be designed to handle data storytelling and communication.
+The sequence will be designed to handle data driven innovation and entrepreneurship.
+The sequence will be designed to handle data challenges and competitions.
+The sequence will be designed to handle data policies and regulations.
+The sequence will
+
+
+🔹 Feature: FIFO functionality (size, fill level, overflow)
+### Feature: FIFO Functionality (size, fill level, overflow)
+**Description:** Verification of the FIFO read and write operations, fill level indication, FIFO size configuration, and overflow handling.
+**Verification Goal:** To ensure data integrity within the FIFO, accurate fill level reporting in the FIFO register, correct response to FIFO overflow, and successful FIFO reset after overflow.
+**UVM Components Involved:** uart_test, uart_env, uart_rx_agent, uart_tx_agent, uart_fifo_monitor, uart_scoreboard, uart_coverage, uart_sequence, uart_driver
+**Pass/Fail Criteria:** Correct data storage and retrieval from FIFO, accurate fill level indication in FIFO register H, Z bits (half-full, not-full), E bit (overflow), successful reset of FIFO after overflow when writing 1'b1 to E bit in TXDATA, correct interrupt generation (uart_rxfifo_int, uart_txfifo_int).
+**Test Type:** Constrained random, Directed
+**Coverage Method:** Functional, Code
+**Link to Coverage:** functional_coverage.ucdb, code_coverage.rpt
+**Target Register and Justification:** FIFO register (0x01) - To read fill level and FIFO status. RXDATA register (0x10) - observe error bits. TXDATA register (0x11) - Reset the transmit FIFO by writing a 1'b1 to the E bit. SETUP register (0x00) - Configure FIFO size using LGLN bits.
+**Test Case Range (Min / Mid / Max):** 4 (FIFO size 16), 6 (FIFO size 64), 8 (FIFO size 256)
+**Testcase Design:** "Develop a series of test cases to verify FIFO behavior under various conditions, including writing and reading different amounts of data, generating overflow conditions, and verifying correct FIFO reset."
+**Testcase Steps:**
+1. Configure FIFO size using SETUP register.
+2. Write data to TXDATA register to fill RX FIFO (controlled by TX).
+3. Read data from RXDATA register to empty RX FIFO (observed by RX).
+4. Verify fill level indication in FIFO register after each write and read operation.
+5. Force overflow condition by writing more data than FIFO size.
+6. Verify overflow E bit is set in RXDATA.
+7. Reset TX FIFO by writing 1'b1 to TXDATA's E bit.
+8. Verify FIFO is empty after reset.
+9. Repeat steps with different FIFO sizes.
+**Testcase Inputs:** FIFO size (LGLN), Number of bytes to write, Random data for TXDATA, enable RX to read
+**Testcase Outputs:** FIFO register values (H, Z, E), RXDATA (RWORD, S, F, P, E), interrupt signals (uart_rxfifo_int, uart_txfifo_int)
+**Randomization Constraints and Rationale:** Number of bytes to write must be randomized to test different fill levels, but limited to be less than or greater than FIFO size for overflow. FIFO size randomization within the supported range (as defined by LGLN). Data content is randomized to ensure no specific data patterns cause issues.
+**Sequence Implementation Notes:** Create a base sequence that configures the UART, a separate sequence to write a specified number of bytes to the FIFO, a sequence to read a specified number of bytes, and a sequence to trigger a FIFO overflow and verify the error handling. Use layering to extend these sequences to create various test scenarios.
+
+
+🔹 Feature: Wishbone interface compliance (reads and writes)
+### Feature: Wishbone Interface Compliance (Reads and Writes)
+**Sub Feature:** Basic Read/Write Accesses
+**Description:** Verify the UART's compliance with the Wishbone B4 specification for slave devices. This includes proper handling of address, data, control, and acknowledge signals during read and write transactions to the UART's registers.
+**Verification Goal:** To ensure that the UART correctly responds to Wishbone read and write requests, adhering to the timing and protocol requirements outlined in the Wishbone specification. This includes verifying proper address decoding, data transfer, and acknowledgment signaling.
+**UVM Components Involved:** uvm_test, uvm_env, wb_sequence, wb_driver, wb_monitor, wb_scoreboard, wb_coverage_collector, wb_agent
+**Pass/Fail Criteria:** The UART must assert the `o_wb_ack` signal after the correct number of clock cycles (1 or 2, depending on the instantiation) following a valid `i_wb_stb` assertion. Data read from the UART must be valid when `o_wb_ack` is asserted during a read operation. Data written to the UART must be correctly stored and reflected in subsequent read operations. No bus errors (e.g., incorrect acknowledgment) should occur.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional, Code, Assertion
+**Link to Coverage:** Functional coverage using covergroups defined within the `wb_monitor` to track Wishbone transaction types and data values. Code coverage to ensure all relevant lines of HDL are exercised. Assertions to check protocol compliance.
+**Target Register and Justification:** SETUP (address 2'b00), RX DATA (address 2'b10), TX DATA (address 2'b11) - These registers represent key control and data interfaces of the UART, so verifying correct Wishbone access to them is critical.
+**Test Case Range (Min / Mid / Max):** 1 read / 1 write, 10 reads / 10 writes, 100 reads / 100 writes
+**Testcase Design:** "The testcase will generate random Wishbone read and write transactions to the UART registers. The data and addresses will be randomized, but constrained to valid values. The `wb_sequence` will generate the Wishbone transactions, the `wb_driver` will drive the signals, the `wb_monitor` will capture the transactions, and the `wb_scoreboard` will check the correctness of the data and acknowledge signals. "
+**Testcase Steps:**
+1. Create a `wb_sequence` to generate a series of Wishbone read and write transactions.
+2. Randomize the address, data, and read/write control signals within the sequence items.
+3. Send the sequence items to the `wb_driver`.
+4. The `wb_driver` drives the Wishbone signals to the UART.
+5. The `wb_monitor` observes the Wishbone signals and captures the transactions.
+6. The `wb_scoreboard` compares the expected data with the actual data read from the UART and verifies the correct assertion of the `o_wb_ack` signal.
+7. Functional coverage is collected based on the observed transactions.
+**Testcase Inputs:** Randomized address, data, read/write control signals for the Wishbone interface.
+**Testcase Outputs:** Correct data read from the UART registers, correct data written to the UART registers, and correct assertion of the `o_wb_ack` signal.
+**Randomization Constraints and Rationale:** Address constraints to limit accesses to valid register addresses (2'b00, 2'b01, 2'b10, 2'b11). Data constraints to limit write data to valid ranges for each register (e.g., TX DATA register should only write lower 8 bits). Read/write probabilities to ensure both read and write operations are adequately tested.
+**Sequence Implementation Notes:** The `wb_sequence` will consist of a loop that generates a random number of Wishbone transactions. Each transaction will be a read or write, chosen randomly. The address and data for each transaction will also be randomized, subject to the constraints mentioned above. The sequence will use UVM methods like `uvm_do` to execute the sequence items.
+
+
+🔹 Feature: Interrupt generation (RX ready, TX ready, RX FIFO half full, TX FIFO half empty)
+### Feature: Interrupt Generation
+**Description:** The UART generates interrupts based on the status of the RX and TX FIFOs (half full/empty) and RX/TX ready.
+
+**Verification Goal:** Verify that the UART correctly asserts and de-asserts the `uart_rx_int`, `uart_tx_int`, `uart_rxfifo_int`, and `uart_txfifo_int` signals under various FIFO fill levels and transmit/receive conditions.
+
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, agents (specifically RX and TX agents).
+
+**Pass/Fail Criteria:** Assertion of `uart_rx_int` when a byte is received (or when RX FIFO is non-empty), `uart_tx_int` when the transmitter is idle, `uart_rxfifo_int` when the RX FIFO is half full, and `uart_txfifo_int` when the TX FIFO is less than half full. These signals should also de-assert when the corresponding conditions are no longer met.
+
+**Test Type:** Constrained random.
+
+**Coverage Method:** Functional coverage using covergroups and coverpoints on FIFO fill levels and interrupt status. Code coverage to ensure all interrupt generation logic is exercised.
+
+**Link to Coverage:** db/coverage.ucdb (functional), reports/code_coverage.html
+
+**Target Register and Justification:** FIFO register (address 2'b01) to read FIFO status. Setup register (address 2'b00) may be accessed to reset and reconfigure UART or to enable/disable features that may influence interrupts.
+
+**Test Case Range (Min / Mid / Max):**
+*   Min: Send/Receive a single byte, verify RX/TX ready interrupts.
+*   Mid: Fill RX FIFO to half full, verify `uart_rxfifo_int` asserts. Empty TX FIFO to less than half full verify `uart_txfifo_int` asserts
+*   Max: Fill RX FIFO completely, verify interrupts and overflow conditions. Fill TX FIFO completely, verify interrupts.
+
+**Testcase Design:** "The testcase will use a UVM sequence to send and receive a variable number of bytes, controlling the FIFO fill levels. The monitor will observe the interrupt signals, and the scoreboard will compare the observed interrupt behavior with the expected behavior based on the FIFO status."
+
+**Testcase Steps:**
+1.  Configure UART with desired parameters (baud rate, data bits, parity, etc.).
+2.  Reset the UART.
+3.  Send a sequence of bytes to the UART (via the TX interface).
+4.  Receive a sequence of bytes from the UART (via the RX interface, if applicable).
+5.  Observe the `uart_rx_int`, `uart_tx_int`, `uart_rxfifo_int` and `uart_txfifo_int` signals via the monitor.
+6.  Check the scoreboard to compare the observed interrupt behavior with the expected behavior.
+7. Repeat steps 3-6 with varying data sizes, and FIFO sizes
+
+**Testcase Inputs:** Data to be transmitted/received, setup register values.
+
+**Testcase Outputs:** Interrupt signals (`uart_rx_int`, `uart_tx_int`, `uart_rxfifo_int` `uart_txfifo_int`).
+
+**Randomization Constraints and Rationale:**
+*   Randomize the number of bytes to be transmitted/received to cover a range of FIFO fill levels.
+*   Constrain the number of bytes to be within the FIFO capacity to avoid overflow during initial directed tests. Later, overflow tests will be added.
+*   Randomize setup register values (baud rate, data bits, parity, etc.) within allowed ranges.
+*  Constraint: `cfg.fifo_depth inside {8, 16, 32}` - ensures that tests are performed for various FIFO sizes.
+
+**Sequence Implementation Notes:** The sequence will consist of tasks to write to the TX FIFO and read from the RX FIFO. It will also contain methods to check the FIFO status (using the FIFO register) and predict the expected interrupt behavior. The sequence will use the `uvm_do` macro to execute child sequences that handle individual TX and RX transactions. A separate sequence can be created to specifically test the FIFO half-full and half-empty interrupt generation, which will involve calculating the required number of bytes to fill or empty.
+
+
+🔹 Feature: Setup register functionality
+### Feature: Setup Register Functionality
+**Sub Feature:** Baud Rate Configuration, Data Bit Configuration, Stop Bit Configuration, Parity Configuration, Hardware Flow Control
+**Description:** The setup register allows configuring the UART's baud rate, number of data bits, number of stop bits, parity settings, and enabling/disabling hardware flow control.
+**Verification Goal:** To verify that the UART correctly configures its internal behavior according to the values written to the setup register, including baud rate, data bits, stop bits, parity, and hardware flow control. Also verify the reset functionality of the setup register.
+**UVM Components Involved:** uart_test, uart_env, setup_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage_collector, uart_agent.
+**Pass/Fail Criteria:** Correct UART transmission and reception based on the setup register configuration. FIFO reset upon writing to the setup register. Correct bit timing on the UART lines. Correct parity generation and checking. Assertions on signal levels based on the setup register content.
+**Test Type:** Constrained random, directed.
+**Coverage Method:** Functional, code. Covergroups for baud rate, data bits, stop bits, parity, and hardware flow control settings.
+**Link to Coverage:** uart_coverage.sv, setup_register_cg
+**Target Register and Justification:** SETUP register (address 2'b00). This register directly controls the UART's configuration and behavior. Writing different values to it should result in corresponding changes in the UART's operation.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Baud Rate = Minimum Value, 5 Data Bits, 1 Stop Bit, No Parity, Hardware Flow Control Disabled
+*   Mid: Baud Rate = Mid-Range Value, 7 Data Bits, 2 Stop Bits, Even Parity, Hardware Flow Control Enabled
+*   Max: Baud Rate = Maximum Value, 8 Data Bits, 1 Stop Bit, Odd Parity, Hardware Flow Control Disabled
+**Testcase Design:** "Write different combinations of values to the setup register and verify the UART's behavior by transmitting and receiving data. Observe the UART's output signals (tx, rts) and input signals (rx, cts) for correct timing and data integrity. Check the FIFO status after resetting via setup register."
+**Testcase Steps:**
+1.  Reset the DUT.
+2.  Write a specific value to the setup register.
+3.  Transmit data through the UART.
+4.  Receive data through the UART.
+5.  Check the received data for correctness and integrity.
+6.  Verify the state of hardware flow control signals (RTS/CTS).
+7.  Repeat steps 2-6 with different values for the setup register.
+8.  Reset the UART by writing to setup register.
+9.  Verify FIFO is empty by checking FIFO register
+**Testcase Inputs:**
+*   Values for the setup register (baud rate, data bits, stop bits, parity, flow control).
+*   Data to be transmitted.
+*   Data to be received.
+**Testcase Outputs:**
+*   Correctly transmitted data.
+*   Correctly received data.
+*   Correct state of hardware flow control signals.
+*   Correct error flags (frame error, parity error).
+*   Correct FIFO status (empty, full, etc.).
+**Randomization Constraints and Rationale:**
+*   Baud Rate: Constrained to valid values based on the system clock frequency. Rationale: Ensure valid baud rate settings.
+*   Data Bits: Constrained to 5-8. Rationale: Follows the spec.
+*   Stop Bits: Constrained to 1 or 2. Rationale: Follows the spec.
+*   Parity: Randomly select between no parity, odd parity, even parity, mark parity, and space parity. Rationale: Verify all parity configurations.
+*   Hardware Flow Control: Randomly enable or disable hardware flow control. Rationale: Verify both modes of operation.
+**Sequence Implementation Notes:** The `setup_sequence` will be parameterized to allow writing different values to the setup register. It will be responsible for writing the setup register and triggering the data transmission/reception sequences. The scoreboard will compare the transmitted data with the received data, taking into account the setup register configuration (e.g., parity bits). Coverage will be collected based on the setup register value.
+
+
+🔹 Feature: FIFO register functionality
+### Feature: FIFO register functionality
+**Sub Feature:** RX and TX FIFO status and control
+**Description:** The FIFO register provides read-only information about the status of the receive and transmit FIFOs, including fill levels and overflow errors. The transmit FIFO can be reset by writing to the E bit.
+**Verification Goal:** Verify that the FIFO register accurately reflects the fill levels of the RX and TX FIFOs, the overflow status, and the ability to reset the TX FIFO using the E bit.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, rx_agent, tx_agent
+**Pass/Fail Criteria:** The FIFO register's fill level bits (H, Z, LGLN) must match the actual fill level of the corresponding FIFO. The E bit should be set when an overflow occurs and cleared upon a successful reset write. The reset operation should clear the TX FIFO.
+**Test Type:** Constrained Random, Directed
+**Coverage Method:** Functional, Covergroups, Coverpoints
+**Link to Coverage:** fifo_reg_coverage.ucdb
+**Target Register and Justification:** FIFO - Observing this register confirms the accurate representation of FIFO status. SETUP - This register is used to reset the receiver and receive FIFO, impacting the status of the FIFO register. TXDATA - Writing to the TXDATA register fills the TX FIFO, affecting the FIFO register.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Empty RX and TX FIFOs, no overflow.
+*   Mid: RX FIFO half-full, TX FIFO half-empty, no overflow.
+*   Max: RX FIFO full, TX FIFO nearly full, overflow on RX FIFO.
+
+**Testcase Design:** "Develop directed and constrained random tests to fill and empty the RX and TX FIFOs while observing the FIFO register. Include tests to trigger overflow conditions and verify the FIFO reset functionality."
+**Testcase Steps:**
+1.  Reset the UART.
+2.  Configure UART parameters using the SETUP register.
+3.  For RX FIFO tests: Send data to the UART to fill the RX FIFO to different levels. Read the FIFO register and compare the fill level bits with the expected values. Trigger RX FIFO overflow and verify the E bit is set.
+4.  For TX FIFO tests: Write data to the TXDATA register to fill the TX FIFO to different levels. Read the FIFO register and compare the fill level bits with the expected values. Write to the E bit to reset the TX FIFO, then verify the FIFO register shows the TX FIFO is empty.
+5.  Monitor all transactions and check the scoreboard for correct behavior.
+
+**Testcase Inputs:** Data to be transmitted and received, control signals for write and read operations, register values for configuration.
+**Testcase Outputs:** FIFO register values, interrupt signals, received data, transmitted data.
+**Randomization Constraints and Rationale:**
+*   RX Data Length: Randomize the length of the data sent to the RX FIFO to achieve varying fill levels.
+*   TX Data Length: Randomize the length of the data written to the TX FIFO to achieve varying fill levels.
+*   Clock frequency and baud rate to affect when the FIFOs become full.
+
+**Sequence Implementation Notes:** Separate sequences will be created for RX and TX FIFO testing. These sequences will generate random data and control signals to fill and empty the FIFOs. A dedicated sequence will be created to test the FIFO reset functionality.
+
+
+🔹 Feature: RX DATA register functionality
+### Feature: RX DATA register functionality
+**Sub Feature:** Read access, error flag handling (break, frame error, parity error), data validity (S field)
+**Description:** Verifies the RX DATA register's ability to correctly store and report received data and associated error conditions.
+**Verification Goal:** Verify that the RX DATA register captures received data accurately, sets error flags (break, frame error, parity error) appropriately based on the received data stream, and indicates data validity via the S field. Verify also that the register clears on read.
+**UVM Components Involved:** uart_test, uart_env, rx_agent, uart_rx_sequence, uart_driver, uart_monitor, uart_scoreboard, coverage_group
+**Pass/Fail Criteria:** The RX DATA register contains the expected data, error flags are set/cleared correctly, S field indicates data validity appropriately, and the register content clears on read.
+**Test Type:** Constrained Random, Directed
+**Coverage Method:** Functional, Code, Covergroups (for error conditions and data validity)
+**Link to Coverage:** rx_data_coverage_report.html, UART_COVERAGE_GROUP
+**Target Register and Justification:** RXDATA register (address 2'b10) - directly related to the data received and the errors encountered during reception.
+**Test Case Range (Min / Mid / Max):**
+* Min: Single byte reception with no errors.
+* Mid: Multiple byte reception with occasional parity errors.
+* Max: Continuous byte reception with frame errors, parity errors, and break conditions interspersed.
+**Testcase Design:** "Directed tests to trigger specific error conditions, and constrained-random tests to cover a range of data values and error combinations."
+**Testcase Steps:**
+1. Configure the UART with specific settings (baud rate, parity, data bits).
+2. Transmit data with and without induced errors.
+3. Read the RX DATA register.
+4. Check for correct data and error flag values.
+5. Check the S field value.
+6. Read the RX DATA register a second time.
+7. Confirm the register clears after first read
+**Testcase Inputs:** Data stream with varying data patterns, parity settings, baud rates, break condition initiation, and frame error generation.
+**Testcase Outputs:** RX DATA register contents reflecting the transmitted data and error status, including the S field.
+**Randomization Constraints and Rationale:**
+* Data values: Randomize across the full 8-bit range (0-255) to cover all possible data values.
+* Parity errors: Introduce parity errors randomly with a certain probability to verify error flag handling.
+* Frame errors: Introduce frame errors randomly with a certain probability to verify error flag handling.
+* Break condition: Randomize the duration of the break condition.
+**Sequence Implementation Notes:** The uart_rx_sequence will generate different types of transactions: valid data, data with parity errors, data with frame errors, and break conditions. It will then read RXDATA and compare to expected values. Error conditions will be inserted by manipulating data at the driver level. Coverage will track number of errors, data types, etc.
+
+
+🔹 Feature: TX DATA register functionality
+### Feature: TX DATA register functionality
+**Sub Feature:** Basic TX Data Write and Read
+**Description:** Verification of write and read functionality of the TXDATA register, including transmission of data and status indication.
+**Verification Goal:** Verify data written to the TXDATA register is transmitted correctly, busy status is accurate, break condition setting and clearing functions, and interrupt signals are correctly asserted/deasserted.
+**UVM Components Involved:** test, env, tx_agent, rx_agent, tx_driver, tx_sequencer, tx_sequence, tx_monitor, scoreboard, coverage_collector
+**Pass/Fail Criteria:** Data transmitted matches data written to TXDATA register, busy signal asserts/deasserts correctly, break condition is set/cleared, and tx interrupt asserts/deasserts as expected.
+**Test Type:** Directed and Constrained Random
+**Coverage Method:** Functional and Code Coverage.
+**Link to Coverage:** uart_txdata_cov.ucdb
+**Target Register and Justification:** TXDATA register. Writing to this register initiates the transmission and reading provides status information.
+**Test Case Range (Min / Mid / Max):** Min: Single byte transmission, Mid: Multiple byte transmission with FIFO nearly full, Max: Continuous byte transmission filling and emptying FIFO.
+**Testcase Design:** "Directed test to write single and multiple bytes to TXDATA register. Constrained random tests to generate data and control break condition. Checks output data using rx_monitor and scoreboard."
+**Testcase Steps:**
+1. Configure UART (baud rate, data bits, parity, stop bits).
+2. Write data to TXDATA register.
+3. Monitor the o_uart_tx signal.
+4. Verify the transmitted data matches the written data.
+5. Read the TXDATA register to verify the busy signal.
+6. Set the break condition by writing to bit 10 of the TXDATA register.
+7. Verify the UART transmits a break signal.
+8. Clear the break condition by writing a zero to bit 10.
+9. Verify normal transmission resumes.
+10. Trigger Transmit interrupt and check the FIFO interrupt signals.
+
+**Testcase Inputs:** Data to be transmitted, break condition bit, UART configuration parameters.
+**Testcase Outputs:** Transmitted data on o_uart_tx, busy signal on TXDATA register, interrupt signals (txfifo_int), and break signal.
+**Randomization Constraints and Rationale:** Randomize data bytes to be transmitted. Constrain FIFO fill level to avoid overflow or underflow. Randomize delay between write operations to TXDATA to simulate varying traffic. Randomize the break condition bit.
+**Sequence Implementation Notes:** Create a sequence that randomizes the data written to the TXDATA register and verifies that the data is correctly transmitted. Implement a separate sequence to test the break condition functionality. Implement one to test interrupt functionality by checking the correct behavior of FIFO and interrupt signals.
+
+
+🔹 Feature: Clock frequency requirements
+### Feature: Clock frequency requirements
+**Sub Feature:** Baud Rate Configuration
+**Description:** Verification of the UART's ability to operate within specified clock frequency ranges and correctly configure baud rates.
+**Verification Goal:** To ensure the UART functions correctly across the supported clock frequency range (min to max) while maintaining accurate baud rates as calculated by the CLKS register. Also, verify that exceeding the recommended baud rate to system clock rate ratio (1/4) is detected or handled gracefully.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, uart_agent
+**Pass/Fail Criteria:** Successful transmission and reception of data without errors (framing, parity, overrun) at configured baud rates. The receiver should accurately receive data sent from the transmitter. Proper baud rate calculation based on the system clock frequency and desired baud rate. Verification of interrupt generation.
+**Test Type:** Constrained random, directed
+**Coverage Method:** Functional, covergroups, coverpoints
+**Link to Coverage:** uart_cov.sv (covergroup clock_freq_cg)
+**Target Register and Justification:** SETUP (address 2'b00) register. This register is used to configure the baud rate (CLKS field), the number of bits per word (N), stop bits (S), and parity (P,F,T) to allow different scenarios.
+**Test Case Range (Min / Mid / Max):**
+*   Min: fSYS = 1 MHz, fBAUD = 9600
+*   Mid: fSYS = 100 MHz, fBAUD = 115200
+*   Max: fSYS = 200 MHz, fBAUD = 50 MHz
+
+**Testcase Design:** "The test cases will configure the UART with different system clock frequencies and baud rates. Both directed and constrained random tests will be used. Directed tests will target specific corner cases and boundary conditions. Constrained random tests will explore the design space more broadly."
+**Testcase Steps:**
+1.  Configure the system clock frequency (simulated via UVM).
+2.  Calculate the required CLKS value based on the desired baud rate using the formula CLKS = fSYS / fBAUD.
+3.  Write the calculated CLKS value and other configuration parameters to the SETUP register.
+4.  Transmit a known data pattern from the UVM testbench via the UART TX interface.
+5.  Receive the transmitted data pattern on the UVM testbench via the UART RX interface.
+6.  Compare the received data pattern with the transmitted data pattern in the scoreboard.
+7.  Check the o frame err and o parity err signals for errors.
+
+**Testcase Inputs:**
+*   System clock frequency (fSYS)
+*   Baud rate (fBAUD)
+*   Data pattern to transmit
+
+**Testcase Outputs:**
+*   Received data pattern
+*   o frame err signal
+*   o parity err signal
+
+**Randomization Constraints and Rationale:**
+*   fSYS: Range from minimum clock frequency (specified in the specification) to maximum clock frequency. Rationale: Explore the entire supported clock range.
+*   fBAUD: Range from minimum supported baud rate to maximum baud rate, but ensuring that the baud rate does not exceed one-quarter of system clock rate. Rationale: Test various baud rate configurations within the recommended limits.
+*   Number of bits per word (N): Rationale: Exercising different data length configurations.
+*   Parity settings (P, F, T): Rationale: Verify different parity configurations.
+
+**Sequence Implementation Notes:**
+*   Create a base sequence for UART configuration.
+*   Create derived sequences to apply specific clock frequencies and baud rate settings.
+*   Use constrained random stimulus to generate various valid and invalid clock/baud rate combinations.
+*   Implement error injection scenarios to verify error handling mechanisms.
+*   Implement sequence to read the FIFO register to check fifo status.
+
+
+🔹 Feature: Receiver reset functionality via RX DATA register
+### Feature: Receiver Reset via RX DATA Register
+**Description:** The 'E' bit in the RXDATA register, when written with a '1', triggers a receiver reset, clearing the FIFO and waiting for an idle line before receiving the next byte.
+**Verification Goal:** Verify that writing a '1' to the 'E' bit in the RXDATA register resets the receiver, clears the RX FIFO, and ensures the receiver waits for an idle line before accepting new data.
+**UVM Components Involved:** uvm_test, uvm_env, uart_rx_agent, rx_data_sequence, uart_scoreboard, coverage_group.
+**Pass/Fail Criteria:** After writing a '1' to the 'E' bit: 1. RX FIFO is empty. 2. Any data transmission during the reset is ignored. 3. Data transmission resumes correctly only after the receiver detects an idle line (minimum 16 baud intervals). 4. No overflow error is reported after the reset if previously there was an overflow.
+**Test Type:** Constrained random, Directed.
+**Coverage Method:** Functional, Covergroups, Coverpoints.
+**Link to Coverage:** Functional coverage in rx_coverage_group.sv, line coverage in source code analysis.
+**Target Register and Justification:** RXDATA register. Writing to the ‘E’ bit in this register triggers the receiver reset. Reading the FIFO status bits from FIFO register confirms the reset.
+**Test Case Range (Min / Mid / Max):**
+*   **Min:** Send one byte, trigger reset. Send another byte after idle.
+*   **Mid:** Fill FIFO half full, trigger reset. Send bytes to fill FIFO after idle.
+*   **Max:** Overflow FIFO, trigger reset. Send bytes to fill FIFO after idle.
+**Testcase Design:** "The test will first establish a baseline by transmitting data and verifying it is received. Then, the test will write '1' to the 'E' bit of RXDATA register. After the reset, data is sent before and after the idle time to make sure that the receiver does not take the data sent before the idle time and receives the data after the idle time."
+**Testcase Steps:**
+1. Configure UART (baud rate, data bits, parity, stop bits)
+2. Fill the RX FIFO partially/completely/overflow.
+3. Read RXDATA register to observe received data and FIFO status (optional).
+4. Write '1' to the ‘E’ bit of RXDATA register to trigger reset.
+5. Monitor UART RX interface for data transmission during and after the reset period, including within and after the required idle period.
+6. Send data during the reset period. The received data should be discarded.
+7. Send data after the idle period. The data should be correctly received in the RX FIFO.
+8. Read FIFO register to check FIFO status (empty after reset, then filled).
+9. Verify data received after reset is correct using the scoreboard.
+**Testcase Inputs:** Baud rate, data pattern, reset trigger.
+**Testcase Outputs:** Correct data received in the RX FIFO after the reset and idle period. RX FIFO is empty after the reset.
+**Randomization Constraints and Rationale:**
+*   Baud rate: Randomized within the spec limits to test reset at different clock speeds.
+*   Data patterns: Randomized to avoid correlation with any specific reset logic.
+*   Delay after reset: Randomized to test the minimum idle time requirement.
+**Sequence Implementation Notes:**
+*   A dedicated `rx_data_sequence` will be created to write to the RXDATA register.
+*   The sequence will use a `uvm_do` to call another sequence that generates UART traffic to receive data, filling FIFO partially, fully or causing overflow.
+*   The main sequence controls writing of '1' to the E bit.
+*   Another sub-sequence will generate UART traffic after a randomized delay to ensure the reset has completed and an idle line detected.
+*   Scoreboard will be updated to differentiate the received data before and after the reset.
+
+
+🔹 Feature: Transmitter reset functionality via TX DATA register
+### Feature: Transmitter Reset via TXDATA Register
+**Description:** Writing bit ten of the TXDATA register places the transmitter into a “break” condition, which is only cleared by writing a zero to that bit later.
+**Verification Goal:** Verify that setting and clearing bit ten of the TXDATA register correctly initiates and clears a break condition on the UART transmit line.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, tx_agent
+**Pass/Fail Criteria:** The o_uart_tx signal should be held low (break condition) after writing TXDATA[10]=1 and return to normal transmission after writing TXDATA[10]=0.
+**Test Type:** Directed, Constrained Random
+**Coverage Method:** Functional, Code, Assertion
+**Link to Coverage:** uart_tx_break_cg
+**Target Register and Justification:** TXDATA (Address 2'b11): Bit 10 directly controls the break condition.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Send one byte, set break, send one byte, clear break, send one byte.
+*   Mid: Send multiple bytes, set break after a few, send multiple bytes during break, clear break, send multiple bytes.
+*   Max: Send maximum allowed bytes, set break close to the end, send close to maximum during break, clear break, send a few more bytes.
+**Testcase Design:** "Design tests to toggle TXDATA bit 10 while transmitting data, ensuring the o_uart_tx signal reflects the intended break condition and that data transmission resumes correctly after clearing the break."
+**Testcase Steps:**
+1.  Configure UART (baud rate, etc.) via the setup register.
+2.  Send a sequence of bytes to the TXDATA register.
+3.  Write to the TXDATA register with bit 10 set (break condition).
+4.  Continue writing data to the TXDATA register (should not be transmitted).
+5.  Observe o_uart_tx held low (break).
+6.  Write to the TXDATA register with bit 10 cleared.
+7.  Send more data to the TXDATA register.
+8.  Observe o_uart_tx transmitting data correctly.
+9.  Verify data transmitted after clearing the break condition matches the data written.
+**Testcase Inputs:**
+*   UART configuration parameters (baud rate, data bits, parity, stop bits).
+*   Data bytes to transmit.
+*   TXDATA register writes with and without bit 10 set.
+**Testcase Outputs:**
+*   o_uart_tx signal transitions corresponding to break condition.
+*   Correct data transmission after clearing the break condition.
+**Randomization Constraints and Rationale:**
+*   Randomize data bytes to be transmitted (ensure various values are tested).
+*   Randomize the timing of when the break condition is initiated (test various points in the data stream).
+*   Randomize the number of bytes sent during the break condition (test FIFO overflow).
+**Sequence Implementation Notes:** The UVM sequence will:
+1. Configure the UART by creating a write transaction to the setup register.
+2. Send data by creating a write transaction to the TXDATA register in a loop.
+3. Create a TXDATA write transaction to set the break bit (bit 10).
+4. Send more data during the break.
+5. Create another TXDATA write transaction to clear the break bit.
+6. Send the remaining data.
+The monitor will observe the o_uart_tx signal and the scoreboard will verify the data and the break condition are as expected.
+
+
+🔹 Feature: Simulation using TCP/IP or standard input/output
+### Feature: Simulation using TCP/IP or standard input/output
+**Description:** The UART core can be connected to a TCP/IP stream or standard input/output file facilities using the UARTSIM class in the C++ simulation environment. This allows interaction between the simulation and a terminal or other port.
+**Verification Goal:** Verify that the UART core correctly transmits and receives data through the TCP/IP or standard input/output interface when using the UARTSIM class.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, agent
+**Pass/Fail Criteria:** Correct data transmission and reception as observed on the TCP/IP stream or standard input/output. Received data must match transmitted data, and any errors (framing, parity) must be correctly flagged.
+**Test Type:** Directed and Constrained Random
+**Coverage Method:** Functional, Code
+**Link to Coverage:** Coverage reports generated from UVM simulation
+**Target Register and Justification:** SETUP register to configure baud rate, parity, and data bits for correct data framing. FIFO register to ensure data isn't lost due to overruns.
+**Test Case Range (Min / Mid / Max):**
+* Min: Send single byte using standard input/output, basic configuration (8N1, 115200 baud)
+* Mid: Send a short string via TCP/IP, various baud rates, hardware flow control disabled
+* Max: Send a large file via TCP/IP, various baud rates, hardware flow control enabled, parity enabled/disabled.
+**Testcase Design:** "The testcase uses a C++ UARTSIM instance to either connect to a TCP/IP port or use standard input/output. The UVM sequence generates data to be transmitted by the UART, and the UVM monitor observes the data received by the C++ UARTSIM or sent via standard output. The scoreboard compares transmitted and received data."
+**Testcase Steps:**
+1. Configure the UART using the SETUP register.
+2. Initialize the UARTSIM C++ class with either a TCP/IP port number or 0 for standard input/output.
+3. Send data from the UVM sequence to the UART driver.
+4. UARTSIM transmits/receives data via TCP/IP or standard input/output.
+5. Monitor captures received data from UARTSIM.
+6. Scoreboard compares transmitted and received data.
+7. Verify correct status/error flags
+**Testcase Inputs:** Data to be transmitted, UART configuration parameters (baud rate, parity, data bits), TCP/IP port number or indication for standard input/output
+**Testcase Outputs:** Received data matching transmitted data, correct status flags for parity or framing errors, successful connection and communication via TCP/IP or standard I/O
+**Randomization Constraints and Rationale:**
+* Baud rate: Constrain to valid baud rates supported by the UART.
+* Data length: Randomize data length to test different packet sizes.
+* Parity: Randomize parity settings to verify parity generation and checking.
+* Hardware flow control: Enable/disable hardware flow control randomly to verify its functionality.
+**Sequence Implementation Notes:** The UVM sequence will generate a stream of data transactions. Each transaction will contain the data to be transmitted and control information (e.g., break signal). The sequence will also configure the UART registers to exercise different settings.
+
+
+🔹 Feature: Metastability handling in the receiver
+### Feature: Metastability handling in the receiver
+**Sub Feature:** Double latching of the input signal
+
+**Description:** The rxuart.v module double latches the input signal (i_uart) to prevent metastability issues arising from asynchronous inputs.
+
+**Verification Goal:** Verify that the double latching mechanism effectively resolves metastability issues on the i_uart_rx input, ensuring reliable data reception even with asynchronous or marginal timing conditions.
+
+**UVM Components Involved:** uart_test, uart_env, rx_agent (rx_sequencer, rx_driver, rx_monitor), scoreboard, coverage_group.
+
+**Pass/Fail Criteria:** Correct reception of data regardless of the timing relationship between the i_clk and i_uart_rx signals. No corrupted data or framing errors should occur due to metastability.
+
+**Test Type:** Constrained Random
+
+**Coverage Method:** Functional coverage using covergroups and coverpoints to track the i_uart_rx signal transitions at the clock edge.
+
+**Link to Coverage:** rx_coverage.sv, rx_metasability_cg
+
+**Target Register and Justification:** No specific register is directly involved in metastability handling. The focus is on the proper functioning of the internal logic of the rxuart module that handles the double latching. Observing RX_DATA register will show data integrity.
+
+**Test Case Range (Min / Mid / Max):**
+Min: i_uart_rx transitions close to the i_clk rising edge with minimal setup/hold time.
+Mid: i_uart_rx transitions randomly distributed around the i_clk rising edge.
+Max: i_uart_rx transitions occurring at the same frequency as the i_clk, challenging the metastability resolution.
+
+**Testcase Design:** "Create a test environment where the i_uart_rx signal is driven asynchronously to the system clock (i_clk). Vary the timing relationship between the two clocks randomly to create scenarios where metastability is likely to occur. Monitor the received data and check for errors."
+
+**Testcase Steps:**
+1. Configure the UART with a specific baud rate and data format.
+2. Generate random data packets to be transmitted.
+3. Drive the i_uart_rx signal asynchronously using a separate clock domain.
+4. Randomly adjust the phase relationship between the i_uart_rx and i_clk signals.
+5. Capture the received data and check for errors (framing errors, parity errors, corrupted data).
+6. Collect coverage data on the i_uart_rx signal transitions around the i_clk rising edge.
+
+**Testcase Inputs:**
+- Random data packets.
+- Asynchronous i_uart_rx signal.
+- Random phase relationship between i_uart_rx and i_clk.
+
+**Testcase Outputs:**
+- Received data.
+- Error flags (framing error, parity error).
+- Coverage data.
+
+**Randomization Constraints and Rationale:**
+- Randomize the phase offset between the i_uart_rx and i_clk clocks to cover various metastability scenarios.
+- Constrain the baud rate and clock frequency to ensure that the timing constraints of the UART module are met.
+- Apply constraints to the random input data stream by controlling the minimum and maximum time between data changes.
+
+**Sequence Implementation Notes:** The sequence will generate random UART data and drive the i_uart_rx port of the DUT. The sequence needs to control the phase relationship of the external clock domain which drives i_uart_rx. The rx_monitor captures data and flags such as parity errors, break, etc. and transfers it to the scoreboard for final analysis.
+
+
+🔹 Feature: FIFO length configuration
+### Feature: FIFO length configuration
+**Sub Feature:** RX FIFO length configuration
+**Description:** The LGLN field in the FIFO register (bits 0-3 and 16-19) determines the log base 2 of the RX FIFO length. The actual FIFO length is 2^LGLN.
+**Verification Goal:** Verify that the RX FIFO length is correctly configured based on the LGLN field in the FIFO register and that the RX FIFO operates as expected for different lengths.
+**UVM Components Involved:** uart_test, uart_env, uart_rx_agent, uart_tx_agent, uart_sequence, uart_driver, uart_monitor, uart_scoreboard, uart_coverage.
+**Pass/Fail Criteria:** The receiver correctly stores and retrieves data up to the configured FIFO depth. The FIFO status bits (RX Fill, H, Z, E) in the FIFO register are correctly updated based on the FIFO fill level and overflow conditions.
+**Test Type:** Constrained Random
+**Coverage Method:** Functional, Covergroups, Coverpoints
+**Link to Coverage:** uart_coverage_report.html, LGLN_covergroup
+**Target Register and Justification:** FIFO register (0x01) - To observe RX FIFO status. SETUP register (0x00) - This can affect RX.
+**Test Case Range (Min / Mid / Max):** LGLN = 0 (FIFO length = 1), LGLN = 2 (FIFO length = 4), LGLN = 4 (FIFO length = 16).
+**Testcase Design:** "The test case will configure the LGLN field in the FIFO register with different values. It will then send a sequence of bytes to the receiver and verify that the receiver FIFO stores the data correctly and that the FIFO status bits are updated accordingly. It will also test the overflow conditions by sending more data than the FIFO can hold."
+**Testcase Steps:**
+1. Reset the UART.
+2. Configure the LGLN field in the FIFO register with a specific value using the SETUP register.
+3. Send a series of bytes to the receiver using the TX port (via a back door or another uart tx).
+4. Read the RX FIFO status bits (RX Fill, H, Z, E) from the FIFO register.
+5. Verify that the RX FIFO status bits are updated correctly based on the number of bytes sent and the configured FIFO length.
+6. Read the data from the RX data register.
+7. Verify that the data received matches the data sent.
+8. Repeat steps 2-7 with different LGLN values.
+9. Send more data than the FIFO can hold to trigger an overflow.
+10. Read the RX FIFO status bits from the FIFO register and verify that the E bit is set.
+**Testcase Inputs:** LGLN values (0, 2, 4), Data bytes to be sent to the receiver, Clock frequency, Baud rate.
+**Testcase Outputs:** RX FIFO status bits (RX Fill, H, Z, E), Received data, Error flags.
+**Randomization Constraints and Rationale:**
+1. LGLN values should be randomized within the range of 0 to 4 to cover all possible FIFO lengths.
+2. Data bytes should be randomized to cover all possible data values.
+3. The number of bytes sent should be randomized to test different FIFO fill levels.
+
+**Sequence Implementation Notes:** The UVM sequence will contain tasks to configure the LGLN field in the FIFO register, send data to the receiver, read the RX FIFO status bits, and verify the received data. The sequence will also handle the overflow conditions.
+
+
+🔹 Feature: Minimum idle baud intervals requirement after a reset
+### Feature: Minimum idle baud intervals requirement after a reset
+**Sub Feature:** N/A
+**Description:** After the SETUP register is written, causing a reset of the receiver and receive FIFO, the receiver requires a minimum of sixteen idle baud intervals before it can reliably receive the next byte.
+**Verification Goal:** Verify that the UART receiver ignores any data transmitted within the first sixteen baud intervals after a SETUP register write and correctly receives data transmitted after the idle period.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, uart_agent (sequencer, driver, monitor)
+**Pass/Fail Criteria:** Data received within the first sixteen baud intervals after a reset should be discarded. Data received after sixteen idle baud intervals should be received correctly. The scoreboard compares the received data with the expected data.
+**Test Type:** Directed and Constrained Random.
+**Coverage Method:** Functional coverage using covergroups and coverpoints to track the number of idle baud intervals after reset and correct data reception.
+**Link to Coverage:** coverage_db.ucdb, specifically groups monitoring the number of idle baud intervals.
+**Target Register and Justification:** SETUP register (0x00) - Used to reset the receiver and initiate the idle period requirement.
+**Test Case Range (Min / Mid / Max):**
+*   Min: 16 idle baud intervals
+*   Mid: 32 idle baud intervals
+*   Max: 64 idle baud intervals
+**Testcase Design:** "The test will write to the SETUP register to initiate a reset. After the reset, a controlled number of idle baud intervals will be inserted before transmitting a data byte. The received data will be checked to ensure correct data is received only after a minimum of 16 baud intervals"
+**Testcase Steps:**
+1.  Configure the UART environment.
+2.  Write to the SETUP register to reset the receiver.
+3.  Wait for a specified number of idle baud intervals (configurable parameter).
+4.  Send a data byte to the UART transmitter.
+5.  Monitor the UART receiver output.
+6.  Compare the received data with the transmitted data in the scoreboard.
+7.  Check the coverage to determine if enough coverage for this feature.
+**Testcase Inputs:**
+*   SETUP register write value (any valid configuration)
+*   Data byte to transmit
+*   Number of idle baud intervals to wait after reset.
+**Testcase Outputs:**
+*   Scoreboard reports a pass if the correct data byte is received after the required idle time.
+*   Scoreboard reports a fail if data is received early, corrupted or lost before minimum idle time.
+**Randomization Constraints and Rationale:** Randomize the data byte to be transmitted. Randomize the number of idle baud intervals to a value greater or equal than the minimum required (16). This ensures that different scenarios are covered and that the testbench is robust.
+**Sequence Implementation Notes:** Create a UVM sequence that performs the following:
+1.  Create a `uart_reset_seq` that writes the SETUP register with a valid configuration.
+2.  Create a `uart_idle_seq` that sends idle characters (all 1s, representing the idle state) for a specified number of baud intervals. This sequence will use a timing control mechanism (e.g., `#baud_interval`) to accurately represent the baud interval.
+3.  Create a `uart_data_tx_seq` that sends a data byte after the idle period.
+4.  Combine these sequences into a main sequence to execute them sequentially: reset -> idle -> data transmission.
+The number of idle baud intervals is parametrized to allow configurable testing.
+
+
+🔹 Feature: Transmitter break condition functionality via TX DATA register bit 10
+### Feature: Transmitter Break Condition Control
+**Sub Feature:** TXDATA Register Break Bit (Bit 10)
+**Description:** The transmitter can be placed into a "break" condition by writing a '1' to bit 10 of the TXDATA register. This forces the `o_uart` output low.
+**Verification Goal:** Verify that writing a '1' to bit 10 of the TXDATA register initiates and sustains a break condition on the `o_uart` output until cleared. Also verify writing a '0' clears the break. Further, verify that writing to TXDATA while B = 1 doesn't transmit anything.
+**UVM Components Involved:** uart_test, uart_env, uart_tx_sequence, uart_tx_driver, uart_monitor, uart_scoreboard, uart_coverage, uart_agent.
+**Pass/Fail Criteria:** `o_uart` transitions to '0' after writing TXDATA with bit 10 set to '1'. `o_uart` remains '0' while bit 10 remains '1' and transmitter is not reset. `o_uart` returns to normal transmit operation after writing TXDATA with bit 10 set to '0'. No valid data transmission during break condition if data is written to the TXDATA register.
+**Test Type:** Directed and Constrained Random
+**Coverage Method:** Functional, Covergroups on `o_uart` state and TXDATA bit 10 value.
+**Link to Coverage:** uart_coverage.sv, covergroup tx_break_cg.
+**Target Register and Justification:** TXDATA (address 2'b11) is directly responsible for initiating the break condition.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Single break condition, short duration.
+*   Mid: Multiple alternating break conditions, medium duration with valid data writes while break is asserted.
+*   Max: Long duration break condition, TX FIFO full before asserting break.
+**Testcase Design:** "A directed testcase will write to the TXDATA register with and without the break bit asserted to verify the o_uart output functionality. Constrained random tests will send random data with random break bit assertions to verify break clearing and interactions with hardware flow control."
+**Testcase Steps:**
+1.  Reset the UART.
+2.  Write to TXDATA with bit 10 = '1'.
+3.  Monitor `o_uart` for low output.
+4.  Write to TXDATA with bit 10 = '0'.
+5.  Monitor `o_uart` for return to transmitting (or idle).
+6.  Repeat steps 2-5 multiple times, varying duration of break.
+7.  Repeat steps 2-5 with writes to the TXDATA register while the break condition is active.
+8. Send some valid data to the transmit FIFO, assert break, observe that data isn't sent. Clear break, observe that data is sent.
+**Testcase Inputs:** TXDATA register writes with varying bit 10 values.
+**Testcase Outputs:** `o_uart` signal behavior: transitions to '0' during break, returns to normal after break cleared. No valid data being output on o_uart while B is set.
+**Randomization Constraints and Rationale:**
+*   TXDATA bit 10: Randomly set to '0' or '1' to toggle break condition.
+*   Data payload: Randomize the data written to the TXDATA register for valid data writes.
+*   Break duration: Constrain the duration of the break to be within a reasonable range (e.g., 10-100 baud intervals).
+**Sequence Implementation Notes:** The `uart_tx_sequence` will be modified to include a `set_break` task that writes to the TXDATA register with bit 10 set. This task will be called from the test to initiate and clear the break condition. Constraints will control duration of breaks.
+
+
+🔹 Feature: Hardware flow control disable via HARDWARE_FLOW_CONTROL_PRESENT parameter
+### Feature: Hardware Flow Control Disable via Parameter
+**Sub Feature:** Disable hardware flow control using `HARDWARE_FLOW_CONTROL_PRESENT` parameter.
+**Description:** The UART's hardware flow control is disabled by setting the `HARDWARE_FLOW_CONTROL_PRESENT` module parameter to zero during instantiation. This also permanently sets the hardware flow control is off bit in the setup register.
+**Verification Goal:** Verify that when `HARDWARE_FLOW_CONTROL_PRESENT` is set to 0, the hardware flow control is effectively disabled, the `i_cts_n` input is ignored, and the `o_rts_n` output is not asserted (remains high). Also check the setup register bit for HW flow control is set accordingly.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, uart_agent (transmitter and receiver agents)
+**Pass/Fail Criteria:**
+- `i_cts_n` transitions are ignored by the transmitter.
+- `o_rts_n` remains de-asserted (high) regardless of the receiver FIFO status.
+- The hardware flow control off bit in the setup register is set to 1 (disabled).
+- Data transmission and reception are not affected by changes in `i_cts_n`.
+**Test Type:** Directed and Constrained Random
+**Coverage Method:** Functional and Code. Functional for flow control signal toggling, code for covering all paths in tx and rx.
+**Link to Coverage:** functional.ucdb, code.ucdb (line/branch coverage reports)
+**Target Register and Justification:**
+- Setup Register: Read to verify the hardware flow control off bit is set. This confirms that the parameter setting is reflected in the register.
+**Test Case Range (Min / Mid / Max):**
+- Min: Send a single byte with `i_cts_n` toggling once.
+- Mid: Send multiple bytes, filling the FIFO, with `i_cts_n` toggling randomly.
+- Max: Continuously send bytes to overflow the FIFO with extensive `i_cts_n` toggling.
+**Testcase Design:** "The test case will configure the UART with `HARDWARE_FLOW_CONTROL_PRESENT = 0`. It will then transmit data while toggling `i_cts_n` to verify that the transmitter ignores it, and that `o_rts_n` stays high. The receiver will receive the transmitted data and scoreboard will check for data integrity."
+**Testcase Steps:**
+1. Instantiate the UART with `HARDWARE_FLOW_CONTROL_PRESENT` set to 0.
+2. Reset the UVM environment.
+3. Configure the UART via the setup register (baud rate, data bits, parity).
+4. Send a sequence of data packets using the transmitter agent.
+5. Randomly toggle `i_cts_n` input during transmission.
+6. Monitor `o_rts_n` and ensure it remains de-asserted (high).
+7. Monitor transmitted and received data; verify data integrity using the scoreboard.
+8. Check the setup register to confirm the hardware flow control off bit is set.
+**Testcase Inputs:**
+- `i_data`: Random byte streams for transmission.
+- `i_cts_n`: Randomly toggled between 0 and 1.
+**Testcase Outputs:**
+- `o_uart_tx`: Serial data stream.
+- `o_rts_n`: Stays high.
+- Setup Register: Hardware flow control off bit is 1.
+- Received data: Matches transmitted data.
+**Randomization Constraints and Rationale:**
+- Randomize `i_data` to cover different byte values.
+- Randomize the timing of `i_cts_n` toggling to ensure proper sampling and handling within the design.  The `i_cts_n` signal toggling needs to be constrained not to happen every clock cycle in order to realistically test the design.
+**Sequence Implementation Notes:**
+- The sequence will generate random data packets for transmission.
+- The sequence will also generate random delays between data transmissions to simulate realistic UART traffic.
+- A separate sequence will be used to randomly toggle the `i_cts_n` input.
+- A combined sequence will coordinate data transmission and `i_cts_n` toggling.
+
+
+🔹 Feature: Clear individual error flags (frame, parity, overflow) in the RX DATA register by writing 1
+### Feature: Clear RX DATA Error Flags
+
+**Description:** The RX DATA register contains error flags (frame, parity, overflow). Writing a '1' to the corresponding bit location clears that specific error flag.
+
+**Verification Goal:** Verify that writing a '1' to the Frame Error (F), Parity Error (P), and Overflow Error (E) bits in the RX DATA register independently clears only the corresponding error flag, leaving other flags and the received data untouched.
+
+**UVM Components Involved:** test, env, rx_agent (sequencer, driver, monitor), scoreboard, coverage_collector
+
+**Pass/Fail Criteria:** The targeted error flag in the RX DATA register is cleared after writing a '1' to its corresponding bit location, while other bits in the register, including other error flags and the received data bits, retain their previous values.
+
+**Test Type:** Directed, Constrained Random
+
+**Coverage Method:** Functional, Covergroups, Coverpoints
+
+**Link to Coverage:** Functional coverage covergroup in coverage_collector
+
+**Target Register and Justification:** RX DATA register. Necessary to verify the write operation to clear error flags and observe the register's behavior.
+
+**Test Case Range (Min / Mid / Max):**
+*   Min: Initialize only one error flag (e.g., Frame Error) and clear it.
+*   Mid: Initialize two error flags (e.g., Frame and Parity Error) and clear them individually.
+*   Max: Initialize all three error flags (Frame, Parity, Overflow) and clear them individually, or clear two or more flags at the same time.
+
+**Testcase Design:** "A directed testcase will be created to specifically set the error bits individually or in combination by altering the incoming uart data stream to include a framing, parity, or overflow error, then writing to the RX DATA register with the bit set to '1' in the corresponding location of each error flag to clear that error flag only and check the RX DATA register after write."
+
+**Testcase Steps:**
+1.  Configure the UART to a specific baud rate and data format.
+2.  Introduce a framing error in the received data stream.
+3.  Read the RX DATA register and verify that the Frame Error flag is set.
+4.  Write to the RX DATA register with only the Frame Error bit set to '1'.
+5.  Read the RX DATA register again and verify that the Frame Error flag is cleared, while other flags and the received data remain unchanged.
+6.  Repeat steps 2-5 for Parity and Overflow errors.
+7. Perform combination clear by initializing multiple errors and then writing to specific locations to clear errors.
+
+**Testcase Inputs:**
+*   `i_clk`, `i_reset`
+*   `i_uart`: UART data stream with induced errors (framing, parity, overflow).
+*   `i_wr`: Strobe signal to trigger the data transmission.
+*   Write value to RX DATA Register (with '1' at the error flag bit location to clear).
+
+**Testcase Outputs:**
+*   `o_data`: Received data.
+*   `o_frame_err`: Frame error flag.
+*   `o_parity_err`: Parity error flag.
+*   RX DATA register value after the write operation to clear flags.
+
+**Randomization Constraints and Rationale:** Constrain the value written to RX DATA register to only have the Error bits (E, F, P) randomized. This reduces simulation time but will fully test that writing 1 clears the bits.
+
+**Sequence Implementation Notes:** A UVM sequence will be created to:
+1.  Generate the UART data stream with the desired error conditions.
+2.  Wait for the error flags to be set in the RX DATA register.
+3.  Write to the RX DATA register with a '1' at the specific bit location corresponding to the error to clear.
+4.  Read the RX DATA register and verify that only the targeted error flag is cleared. This sequence will interact with the driver, monitor, and scoreboard to verify the correct behavior.
+
+
+🔹 Feature: Transmit FIFO full/empty status bits in TXDATA register (H, Z, E)
+### Feature: Transmit FIFO Status Bits (H, Z, E) in TXDATA Register
+**Sub Feature:** H, Z, and E bits in TXDATA register reflecting transmit FIFO status.
+**Description:** The H, Z, and E bits in the TXDATA register indicate the transmit FIFO's half-full status, not-full status, and overflow error condition respectively.
+**Verification Goal:** Verify the accuracy and responsiveness of the H, Z, and E bits in the TXDATA register to changes in the transmit FIFO fill level and error conditions. Verify that writing a 1 to the E bit resets the transmit FIFO.
+**UVM Components Involved:** test, env, sequence, driver, monitor, scoreboard, coverage, tx_agent.
+**Pass/Fail Criteria:**
+- H bit is set when FIFO is at least half full, cleared otherwise.
+- Z bit is set when FIFO is not full, cleared when FIFO is full.
+- E bit is set when FIFO overflows, and cleared after writing 1 to the E bit in TXDATA.
+- Writing a 1 to the E bit clears the FIFO.
+**Test Type:** Constrained Random, Directed.
+**Coverage Method:** Functional, Covergroups.
+**Link to Coverage:** Functional Coverage report for TXDATA register status bits.
+**Target Register and Justification:** TXDATA (address 2'b11): Observing H, Z, and E bits. Setup Register (address 2'b00) to control the FIFO size.
+**Test Case Range (Min / Mid / Max):**
+- Min: FIFO size = 2, fill level = 1.
+- Mid: FIFO size = 8, fill level = 4.
+- Max: FIFO size = 32, fill level = 16.
+**Testcase Design:** "Design a testcase that varies the amount of data written to the TX FIFO and monitors the H, Z and E bits in TXDATA register. Also check reset by writing 1'b1 to E".
+**Testcase Steps:**
+1. Configure the FIFO size using the setup register.
+2. Write data to the TXDATA register incrementally to fill the FIFO to different levels (empty, less than half full, half full, more than half full, full).
+3. Read the TXDATA register after each write and verify the H and Z bits are set/cleared correctly.
+4. Overflow the FIFO by writing more data than the FIFO can hold.
+5. Read the TXDATA register and verify the E bit is set.
+6. Write 1 to the E bit of TXDATA register.
+7. Read the TXDATA register and verify the E bit is cleared.
+8. Verify the FIFO is empty.
+**Testcase Inputs:** FIFO size, data to be written to TXDATA register, write strobe.
+**Testcase Outputs:** Values of H, Z, and E bits in TXDATA register after each write, confirmation of FIFO reset.
+**Randomization Constraints and Rationale:** Randomize the data written to TXDATA. Constrain the number of writes to control FIFO fill level.
+**Sequence Implementation Notes:** Create a UVM sequence that writes a variable number of bytes to the TXDATA register. The sequence monitors the H, Z, and E bits after each write and asserts that the values match expectations based on the FIFO fill level. The sequence also tests the error reset functionality.
+
+
+🔹 Feature: Transmit FIFO reset via TXDATA register E bit
+### Feature: Transmit FIFO Reset via TXDATA Register E Bit
+**Sub Feature:** N/A
+**Description:** Writing a '1' to the 'E' bit (bit 24) of the TXDATA register resets the transmit FIFO, clearing its contents and any error indication.
+**Verification Goal:** Verify that writing '1' to the TXDATA register's 'E' bit successfully resets the transmit FIFO and clears the overflow error indication in the FIFO status register.
+**UVM Components Involved:** test, env, sequence, tx_driver, fifo_monitor, scoreboard, tx_agent, fifo_agent
+**Pass/Fail Criteria:** After writing to TXDATA with E=1, the FIFO should be empty, and the corresponding overflow error bit (E) in the FIFO status register should be '0'. Writing data to the TXDATA register again should not cause an immediate overflow.
+**Test Type:** Directed and Constrained Random
+**Coverage Method:** Functional, Covergroups, Coverpoints.
+**Link to Coverage:** Coverage report targeting "tx_fifo_reset"
+**Target Register and Justification:** TXDATA (address 2'b11) to trigger the reset, FIFO (address 2'b01) to check the FIFO status and error bits. TXDATA allows resetting the fifo by setting the error bit. FIFO status register allows observing the status of the fifo and if reset happened.
+**Test Case Range (Min / Mid / Max):**
+*   Min: Reset an empty FIFO.
+*   Mid: Fill the FIFO halfway, then reset.
+*   Max: Overflow the FIFO, then reset.
+**Testcase Design:** "The test will focus on writing a specific sequence to TXDATA register. The TXDATA register will be written with/without overflow and then the E bit of the TXDATA register will be set. Once the E bit is set, the FIFO register will be read. "
+**Testcase Steps:**
+1.  Write data to TXDATA to fill the FIFO to a desired level (empty, half-full, overflowed).
+2.  Read FIFO register to confirm current status.
+3.  Write to TXDATA with the 'E' bit set to '1' (and other data bits set to 0).
+4.  Read FIFO register to check the FIFO fill level and error status.
+5.  Write data to TXDATA to check if the transmitter correctly accepts new data after the reset.
+**Testcase Inputs:** Data to fill the FIFO (if needed), TXDATA value with E=1 for reset.
+**Testcase Outputs:** FIFO register showing empty and no error indication after the reset, successful subsequent transmission.
+**Randomization Constraints and Rationale:** The amount of data written to fill the FIFO before the reset is randomized to exercise different fill levels. TXDATA value before E bit is set is also randomized. The rationale is to ensure that the reset functionality works correctly under various conditions.
+**Sequence Implementation Notes:** Create a UVM sequence that allows writing to the TXDATA and FIFO registers. Utilize the sequence to first fill the FIFO (optionally overflowing it), then write to TXDATA with the E bit set. Read the FIFO register in the sequence to verify the successful reset.

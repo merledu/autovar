@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UVMverifier - Sign Up</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+    :root {
+        --primary-color: #7B68EE;  /* purple */
+        --secondary-color: #8A63D2;
+        --accent-color: #5CE1E6;   /* Cyber cyan accent */
+        --bg-dark: #1A1A2F;
+        --card-bg: rgba(40, 40, 63, 0.9);
+        --text-light: #E8E8FF;
+        --text-muted: #A0A0C8;
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Roboto', sans-serif;
+        background: linear-gradient(135deg, var(--bg-dark) 0%, #2A2A4A 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: var(--text-light);
+    }
+
+    .signup-container {
+        background: var(--card-bg);
+        padding: 1.5rem;
+        border-radius: 16px;
+        backdrop-filter: blur(12px) saturate(180%);
+        -webkit-backdrop-filter: blur(12px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        width: 320px;
+        text-align: center;
+        transform: translateY(0);
+        transition: var(--transition);
+    }
+
+    .signup-container:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .nav-links {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        font-size: 0.85rem;
+        position: relative;
+    }
+
+    .nav-links::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 50%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent 0%, var(--primary-color) 50%, transparent 100%);
+    }
+
+    .nav-links a {
+        color: var(--text-muted);
+        text-decoration: none;
+        padding: 0.5rem;
+        border-radius: 4px;
+        transition: var(--transition);
+    }
+
+    .nav-links a:hover {
+        color: var(--primary-color);
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    h1 {
+        background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        margin-bottom: 1.5rem;
+        font-size: 1.75rem;
+        letter-spacing: -1px;
+        text-shadow: 0 4px 12px rgba(123, 104, 238, 0.3);
+    }
+
+    .input-group {
+        margin-bottom: 1rem;
+        text-align: left;
+        position: relative;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: var(--text-light);
+        font-weight: 500;
+        padding-left: 0.5rem;
+    }
+
+    input {
+        width: 90%;
+        padding: 0.7rem 1rem;
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-light);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        font-size: 0.95rem;
+        transition: var(--transition);
+    }
+
+    input::placeholder {
+        color: rgba(232, 232, 255, 0.6);
+    }
+
+    input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 8px rgba(123, 104, 238, 0.2);
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .signup-btn {
+        width: 100%;
+        padding: 0.8rem;
+        background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        margin: 1.5rem 0;
+        transition: var(--transition);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .signup-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 20px rgba(123, 104, 238, 0.4);
+    }
+
+    .signup-btn::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: linear-gradient(45deg, 
+            transparent 25%, 
+            rgba(255, 255, 255, 0.1) 50%, 
+            transparent 75%);
+        animation: shine 3s infinite;
+    }
+
+    @keyframes shine {
+        100% { transform: translateX(100%); }
+    }
+
+    .login-link {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        position: relative;
+    }
+
+    .login-link a {
+        color: var(--accent-color);
+        text-decoration: none;
+        font-weight: 500;
+        position: relative;
+    }
+
+    .login-link a::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 0;
+        height: 2px;
+        background: var(--accent-color);
+        transition: width 0.3s ease;
+    }
+
+    .login-link a:hover::after {
+        width: 100%;
+    }
+
+    .password-requirements {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-align: left;
+        margin: 0.5rem 0;
+        padding-left: 1rem;
+        border-left: 2px solid var(--primary-color);
+    }
+
+    .password-requirements li {
+        margin: 0.3rem 0;
+        list-style-type: '▹';
+        padding-left: 0.5rem;
+    }
+</style>
+<body>
+    <div class="signup-container">
+        <div class="nav-links">
+            <a href="#">Service</a>
+            <a href="#">Contact</a>
+            <a href="#">About</a>
+        </div>
+        
+        <h1>Create Account</h1>
+        
+        <div class="input-group">
+            <label for="fullname">Full Name</label>
+            <input type="text" id="fullname" placeholder="John Doe">
+        </div>
+        
+        <div class="input-group">
+            <label for="email">Email</label>
+            <input id="email" placeholder="user@example.com">
+        </div>
+        
+        <div class="input-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Enter your password">
+            <div class="password-requirements">
+                Can be anything.
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label for="confirm-password">Confirm Password</label>
+            <input type="password" id="confirm-password" placeholder="Enter your password">">
+        </div>
+        
+        <button class="signup-btn">Sign Up</button>
+        
+        <div class="login-link">
+            Already have an account? <a href="login.html">Log in</a>
+        </div>
+    </div>
+
+    <script>
+        document.querySelector('.signup-btn').addEventListener('click', async () => {
+            const fullname = document.getElementById('fullname').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (!fullname || !email || !password || !confirmPassword) {
+                alert("Please fill out all fields.");
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                alert("Passwords don't match!");
+                return;
+            }
+
+            // Send credentials via contextBridge
+            const result = await window.electronAPI.signup({
+                username: email,
+                password: password
+            });
+
+            if (result.success) {
+                alert("Signup successful! Redirecting to login...");
+                window.location.href = 'login.html';
+            } else {
+                alert("Signup failed: " + result.message);
+            }
+        });
+    </script>
+</body>
+</html>

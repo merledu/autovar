@@ -1,0 +1,29 @@
+Wishbone interface (WB_CLK_I, WB_RST_I, WB_ADDR_I, WB_DAT_I, WB_DAT_O, WB_WE_I, WB_STB_I, WB_ACK_O)
+Asynchronous reset (WB_RST_I)
+Register access (read/write to receive buffer, transmit buffer, status register)
+Receive buffer (address 0, read-only)
+Transmit buffer (address 0, write-only)
+Status register (address 1, read-only)
+Transmitter buffer state (IntTx_O pin, bit 0 of status register)
+Receiver buffer state (IntRx_O pin, bit 1 of status register)
+Serial output (TxD_PAD_O)
+Serial input (RxD_PAD_I)
+Transmit interrupt (IntTx_O)
+Receive interrupt (IntRx_O)
+Baudrate clock (BR_CLK_I)
+Data transmission (serializing WB_DAT_I to TxD_PAD_O)
+Data reception (unserializing RxD_PAD_I to WB_DAT_O)
+Baudrate divisor (BRDIVISOR generic parameter)
+Baudrate calculation (Baudrate = Freq(BR_CLK_I) / BRDIVISOR / 4)
+Baudrate tolerance (min/max frequency and period variations)
+No wait states (WB_CYC_I is not used)
+Reset functionality (abort pending transmit/receive, set core to idle)
+Status register reset value (XXXXXX01b)
+8-bit data bus width
+WB_ADDR_I width is 2 bits, allowing access to 4 register addresses (verify address decoding).
+The core is ready to use upon power on without needing reset.
+Verify IntRx_O is negated as soon as the received byte is read from WB_DAT_O.
+Verify the core correctly serializes data on TxD_PAD_O upon a write to WB_DAT_I.
+Verify IntTx_O goes low as long as the core cannot accept an incoming byte and goes high when it can.
+Verify serial communication (TxD_PAD_O, RxD_PAD_I) using 1 start bit, 8 data bits, and 1 stop bit.
+Verify operation with BR_CLK_I frequencies of 10MHz and 1.8432MHz using the provided BRDIVISOR values.

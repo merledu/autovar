@@ -1,0 +1,79 @@
+<header class="content-header">
+  <h2>Review Verification</h2>
+  <div class="header-actions">
+    <button class="btn primary">
+      <i class="fas fa-play"></i> Run Verification
+    </button>
+  </div>
+</header>
+
+<div class="content-wrapper">
+  <div class="review-container">
+    <!-- Left Pane: Hierarchy -->
+    <div class="testbench-hierarchy">
+      <h3>Testbench Structure</h3>
+      <div class="hierarchy-tree">
+        <ul>
+          <li class="collapsible">
+            <span><i class="fas fa-folder-open"></i> tb_top</span>
+            <ul>
+              <li><i class="fas fa-file-code"></i> testbench.sv</li>
+              <li class="collapsible">
+                <span><i class="fas fa-folder-open"></i> env</span>
+                <ul>
+                  <li><i class="fas fa-file-code"></i> my_env.sv</li>
+                  <li><i class="fas fa-file-code"></i> my_agent.sv</li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Right Pane: Code Review -->
+    <div class="code-review">
+      <div class="review-tabs">
+        <button class="tab-btn active">testbench.sv</button>
+        <button class="tab-btn">my_env.sv</button>
+        <button class="tab-btn">my_agent.sv</button>
+      </div>
+
+      <div class="code-toolbar">
+        <div class="left-tools">
+          <button class="icon-btn"><i class="fas fa-check-circle"></i></button>
+          <button class="icon-btn"><i class="fas fa-search"></i></button>
+          <button class="icon-btn"><i class="fas fa-comment"></i></button>
+          <button class="edit-btn">
+            <i class="fas fa-edit"></i> Edit
+          </button>
+        </div>
+        <div class="right-tools">
+          <button class="btn secondary"><i class="fas fa-download"></i> Export</button>
+        </div>
+      </div>
+
+      <div class="code-display-area">
+<pre><code class="language-systemverilog">// Testbench top module
+module tb_top;
+    import uvm_pkg::*;
+    include "uvm_macros.svh"
+    
+    // Interface instances
+    my_if input_if();
+    my_if output_if();
+    
+    // DUT instance
+    my_dut dut(.input_if(input_if), .output_if(output_if));
+    
+    // UVM test
+    initial begin
+        uvm_config_db#(virtual my_if)::set(null, "*", "input_vif", input_if);
+        uvm_config_db#(virtual my_if)::set(null, "*", "output_vif", output_if);
+        run_test("my_test");
+    end
+endmodule</code></pre>
+      </div>
+    </div>
+  </div>
+</div>
